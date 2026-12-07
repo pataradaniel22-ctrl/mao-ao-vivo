@@ -638,7 +638,7 @@ body.mob .hp .row{flex-wrap:wrap}
 <script>
 // modo celular/tablet: abre direto no app da mão (?mao força; ?pc desliga)
 var MOB=(()=>{const q=new URLSearchParams(location.search);if(q.has('pc'))return false;if(q.has('mao'))return true;const touchOnly=matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches,ipad=/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1;return touchOnly||ipad||matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<=1024})();
-var APPV='07/12 17:25';
+var APPV='07/12 17:30';
 var MOBS={facing:'user',wake:null,fill:true};
 // no celular só 2 detectores (1 e 2 mãos) são criados; este invólucro garante tempos sempre crescentes quando o mesmo detector é usado duas vezes no quadro
 function hFitK(W,H,vw,vh){return MOB&&MOBS.fill?Math.max(W/vw,H/vh):Math.min(W/vw,H/vh)}
@@ -3160,9 +3160,15 @@ window.__ohs={H,S,L,V,parseBVH,takeFromBVH,analyzeTake,fkFrame,run,liveStep,newS
   $('mFull').addEventListener('click',()=>{const el=document.documentElement;if(document.fullscreenElement||document.webkitFullscreenElement){(document.exitFullscreen||document.webkitExitFullscreen).call(document)}else{(el.requestFullscreen||el.webkitRequestFullscreen).call(el)}});
   // opção nos Ajustes: recolher os controles sozinho
   const cfg=$('hp-cfg');if(cfg){const l=document.createElement('label');l.className='chk';l.innerHTML='<input type="checkbox" id="mAuto"> celular: recolher os botões sozinho depois de 4 s';cfg.prepend(l);$('mAuto').checked=MS.auto!==false;$('mAuto').addEventListener('change',()=>{MS.auto=$('mAuto').checked;msave();poke()})}
-  if(cfg){const v=document.createElement('small');v.className='hint';v.style.display='block';v.textContent='Versão do app: '+APPV;cfg.prepend(v)}
   $('hMsg').textContent='Toque em ▶ Ligar para abrir a câmera.';
 })();
+// botão "Atualizar agora": apaga a cópia guardada do app e baixa a versão mais nova
+async function appUpdateNow(){const m=$('appUpMsg');if(m)m.textContent='Baixando a versão mais nova…';
+  try{if(navigator.serviceWorker){const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.unregister()))}}catch(e){}
+  try{if(window.caches){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}}catch(e){}
+  const u=new URL(location.href);u.searchParams.set('v',Date.now());location.replace(u.toString())}
+(function(){const cfg=$('hp-cfg');if(!cfg)return;const d=document.createElement('div');d.className='row';d.style.cssText='align-items:center;gap:10px;margin-bottom:8px';
+  d.innerHTML='<button type="button" id="appUp">🔄 Atualizar agora</button><small class="hint" id="appUpMsg">Versão do app: '+APPV+'</small>';cfg.prepend(d);$('appUp').addEventListener('click',appUpdateNow)})();
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){
   // atualização automática: sempre procura uma versão nova ao abrir/voltar ao app e recarrega quando ela assume
   const had=!!navigator.serviceWorker.controller;let reloaded=false;
