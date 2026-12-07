@@ -1,0 +1,3 @@
+Modelos generic-hand (left.glb/right.glb) do projeto WebXR Input Profiles
+https://github.com/immersive-web/webxr-input-profiles/tree/main/packages/assets/profiles/generic-hand
+Contribuídos pela Meta; os assets do pacote são distribuídos sob licença MIT.
