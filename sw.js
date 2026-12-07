@@ -1,5 +1,5 @@
 // Mão ao vivo: guarda o app e os modelos (MediaPipe, Three.js, mão 3D) para abrir rápido e sem internet depois do 1º uso.
-const CACHE='mao-v1';
+const CACHE='mao-v2';
 const SHELL=['./','./index.html','./manifest.webmanifest','./icones/mao-192.png','./icones/mao-512.png','./modelos/generic-hand/left.glb','./modelos/generic-hand/right.glb'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>Promise.all(SHELL.map(u=>c.add(u).catch(()=>{})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});

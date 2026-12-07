@@ -145,38 +145,58 @@ body.app-hand #ohsTabs,body.app-hand #results{display:none!important}
 .orbit{cursor:grab}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:9em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:8.5em;margin-inline-start:-9em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
 
-/* ---------- modo celular / tablet (app da mão) ---------- */
-#mBar,#mSheet .mGrab{display:none}
-body.mob{background:#000;overscroll-behavior:none}
+/* ---------- modo celular / tablet (app da mão): câmera na tela toda, controles flutuantes e retráteis ---------- */
+#mBar,#mTab,#mSheet .mHead{display:none}
+body.mob{background:#000;overscroll-behavior:none;overflow:hidden}
 body.mob header,body.mob #ohsTabs,body.mob #handSec>h2,body.mob #handSec>p.hint,body.mob #handSec>.row:first-of-type,body.mob #handSec>.grid2{display:none!important}
 body.mob #handSec>.row:has(#hOn)>*:not(#hMsg){display:none}
-body.mob #handSec>.row:has(#hOn){position:fixed;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom));z-index:6;margin:0;justify-content:center;pointer-events:none}
-body.mob #hMsg{font-size:12px;color:#fff;background:rgba(0,0,0,.55);padding:3px 10px;border-radius:8px;max-width:92vw;text-align:center}
-body.mob #hMsg:empty{display:none}
-body.mob.msheet #handSec>.row:has(#hOn){display:none}
+body.mob #handSec>.row:has(#hOn){position:fixed;left:0;right:0;top:calc(40px + env(safe-area-inset-top));z-index:6;margin:0;justify-content:center;pointer-events:none;transition:opacity .4s}
+body.mob #hMsg{font-size:13px;color:#fff;background:rgba(0,0,0,.6);padding:4px 12px;border-radius:999px;max-width:86vw;text-align:center;backdrop-filter:blur(6px)}
+body.mob #hMsg:empty,body.mob.mquiet #handSec>.row:has(#hOn){opacity:0}
 body.mob main.band,body.mob main .wrap{padding:0;margin:0;max-width:none}
 body.mob #handSec{padding:0;margin:0;border:0;border-radius:0;background:#000}
 body.mob .hstage{display:block;margin:0}
-body.mob .hstage .cam{position:fixed;left:0;right:0;top:0;bottom:calc(56px + env(safe-area-inset-bottom));aspect-ratio:auto;max-height:none;border-radius:0;z-index:1}
-body.mob .hstage .cam .tag{top:calc(8px + env(safe-area-inset-top));font-size:11px}
+body.mob .hstage .cam{position:fixed;inset:0;aspect-ratio:auto;max-height:none;border-radius:0;z-index:1;touch-action:manipulation}
+body.mob.fill .hstage .cam video{object-fit:cover}
+body.mob .hstage .cam .tag{top:calc(8px + env(safe-area-inset-top));font-size:11px;transition:opacity .4s}
+body.mob.mhide .hstage .cam .tag{opacity:0}
 body.mob .hstage>.hpanel{display:none}
-body.mob #mSheet{position:fixed;left:0;right:0;bottom:calc(56px + env(safe-area-inset-bottom));z-index:5;max-height:58dvh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);border-radius:16px 16px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.45);transform:translateY(110%);transition:transform .25s ease;padding:0 12px}
+/* barra flutuante */
+body.mob #mBar{display:flex;position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:7;gap:2px;padding:6px;border-radius:22px;background:rgba(12,14,18,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 6px 24px rgba(0,0,0,.35);transition:transform .3s ease,opacity .3s;max-width:calc(100vw - 16px)}
+body.mob.mhide #mBar,body.mob.msheet #mBar{transform:translate(-50%,160%);opacity:0;pointer-events:none}
+body.mob #mBar button{border:0;background:none;color:#eef2f6;font:700 10.5px/1.1 Manrope,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:16px;width:62px;height:56px;padding:0}
+body.mob #mBar button b{font-size:21px;line-height:1}
+body.mob #mBar button[aria-pressed=true]{background:rgba(255,255,255,.14)}
+body.mob #mBar #mOn{background:#1d6fe0;color:#fff}
+body.mob #mBar #mOn.on{background:#c23b3b}
+@media (max-width:430px){body.mob #mBar button{width:52px}body.mob #mBar button span{font-size:9.5px}}
+/* aba para trazer os controles de volta */
+body.mob #mTab{display:flex;position:fixed;left:50%;bottom:calc(6px + env(safe-area-inset-bottom));transform:translate(-50%,200%);z-index:7;border:0;width:84px;height:30px;border-radius:999px;background:rgba(12,14,18,.6);color:#fff;font-size:18px;align-items:center;justify-content:center;backdrop-filter:blur(10px);transition:transform .3s}
+body.mob.mhide:not(.msheet) #mTab{transform:translate(-50%,0)}
+/* painel retrátil por cima da câmera */
+body.mob #mSheet{position:fixed;left:0;right:0;bottom:0;z-index:8;height:var(--sh,48dvh);display:flex;flex-direction:column;background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);color:var(--ink);border-radius:20px 20px 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.4);transform:translateY(105%);transition:transform .28s ease,height .2s;padding:0 12px env(safe-area-inset-bottom)}
+body.mob #mSheet.drag{transition:none}
 body.mob.msheet #mSheet{transform:none}
-body.mob.msheet .hstage .cam{bottom:calc(56px + 58dvh + env(safe-area-inset-bottom))}
-@media (orientation:landscape){body.mob #mSheet{left:auto;width:min(420px,48vw);top:0;max-height:none;border-radius:16px 0 0 16px;transform:translateX(110%)}body.mob.msheet .hstage .cam{bottom:calc(56px + env(safe-area-inset-bottom));right:min(420px,48vw)}}
-body.mob #mSheet .mGrab{display:block;width:44px;height:5px;border-radius:3px;background:var(--line);margin:8px auto 4px;flex:none}
-body.mob #mSheet .htabs{flex:none;flex-wrap:nowrap;overflow-x:auto;margin:4px 0 8px;padding-bottom:4px;scrollbar-width:none}
+body.mob #mSheet .mHead{display:flex;align-items:center;gap:6px;flex:none;padding-top:4px;touch-action:none;cursor:grab}
+body.mob #mSheet .mGrab{flex:1;display:flex;justify-content:center;padding:8px 0}
+body.mob #mSheet .mGrab i{display:block;width:48px;height:5px;border-radius:3px;background:var(--mute);opacity:.6}
+body.mob #mSheet .mHead button{border:0;background:none;font-size:18px;width:40px;height:40px;border-radius:12px;color:var(--ink)}
+body.mob #mSheet .htabs{flex:none;flex-wrap:nowrap;overflow-x:auto;margin:0 0 8px;padding-bottom:4px;scrollbar-width:none}
+body.mob #mSheet .htabs::-webkit-scrollbar{display:none}
 body.mob #mSheet .htabs button{flex:none;min-height:40px}
-body.mob #mSheet .mBody{overflow:auto;flex:1;padding-bottom:12px;-webkit-overflow-scrolling:touch}
+body.mob #mSheet .mBody{overflow:auto;flex:1;padding-bottom:14px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 body.mob #mSheet button,body.mob #mSheet select,body.mob #mSheet input:not([type=checkbox]):not([type=range]){min-height:42px;font-size:16px}
 body.mob #mSheet .chk{padding:6px 0}
-body.mob #mBar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:7;height:56px;padding:0 6px env(safe-area-inset-bottom);background:#0b0d10;gap:4px;align-items:stretch;box-sizing:content-box}
-body.mob #mBar button{flex:1;border:0;background:none;color:#e9edf2;font:700 11px/1.1 Manrope,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:10px;min-width:0}
-body.mob #mBar button b{font-size:21px;line-height:1}
-body.mob #mBar button[aria-pressed=true]{background:#1f2630}
-body.mob #mBar #mOn{color:#fff;background:#1d6fe0;margin:6px 2px}
-body.mob #mBar #mOn.on{background:#c23b3b}
 body.mob .hp .row{flex-wrap:wrap}
+@media (orientation:landscape){
+  body.mob #mSheet{left:auto;top:0;height:auto;width:var(--sw,min(440px,46vw));border-radius:20px 0 0 20px;transform:translateX(105%);padding:env(safe-area-inset-top) calc(12px + env(safe-area-inset-right)) env(safe-area-inset-bottom) 12px}
+  body.mob #mSheet .mGrab{justify-content:flex-start}
+  body.mob #mBar{left:auto;right:calc(10px + env(safe-area-inset-right));bottom:50%;transform:translateY(50%);flex-direction:column}
+  body.mob.mhide #mBar,body.mob.msheet #mBar{transform:translate(160%,50%)}
+  body.mob #mBar button{width:58px;height:50px}
+  body.mob #mTab{left:auto;right:0;bottom:50%;width:30px;height:84px;border-radius:14px 0 0 14px;transform:translate(200%,50%)}
+  body.mob.mhide:not(.msheet) #mTab{transform:translate(0,50%)}
+}
 </style><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
 
 <header class="band"><div class="wrap">
@@ -464,7 +484,7 @@ body.mob .hp .row{flex-wrap:wrap}
 </section>
 
 
-<nav id="mBar" aria-label="Controles do celular"><button id="mOn" type="button"><b>▶</b><span>Ligar</span></button><button id="mCam" type="button"><b>🔄</b><span>Câmera</span></button><button id="mPanel" type="button" aria-pressed="false"><b>☰</b><span>Painel</span></button><button id="mShot" type="button"><b>📸</b><span>Foto</span></button><button id="mFull" type="button"><b>⛶</b><span>Tela cheia</span></button></nav>
+<nav id="mBar" aria-label="Controles do celular"><button id="mOn" type="button"><b>▶</b><span>Ligar</span></button><button id="mCam" type="button"><b>🔄</b><span>Câmera</span></button><button id="mPanel" type="button" aria-pressed="false"><b>☰</b><span>Painel</span></button><button id="mShot" type="button"><b>📸</b><span>Foto</span></button><button id="mFit" type="button" aria-pressed="true"><b>⤢</b><span>Preencher</span></button><button id="mFull" type="button"><b>⛶</b><span>Tela cheia</span></button><button id="mHide" type="button" title="Recolher os controles"><b>⌄</b><span>Recolher</span></button></nav><button id="mTab" type="button" aria-label="Mostrar os controles">︿</button>
 <section class="card hide" id="input">
   <h2>Arquivo 3D</h2>
   <div class="grid2">
@@ -617,9 +637,10 @@ body.mob .hp .row{flex-wrap:wrap}
 
 <script>
 // modo celular/tablet: abre direto no app da mão (?mao força; ?pc desliga)
-var MOB=(()=>{const q=new URLSearchParams(location.search);if(q.has('pc'))return false;if(q.has('mao'))return true;return matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<=1024})();
-var MOBS={facing:'user',wake:null};
+var MOB=(()=>{const q=new URLSearchParams(location.search);if(q.has('pc'))return false;if(q.has('mao'))return true;const touchOnly=matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches,ipad=/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1;return touchOnly||ipad||matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<=1024})();
+var MOBS={facing:'user',wake:null,fill:true};
 // no celular só 2 detectores (1 e 2 mãos) são criados; este invólucro garante tempos sempre crescentes quando o mesmo detector é usado duas vezes no quadro
+function hFitK(W,H,vw,vh){return MOB&&MOBS.fill?Math.max(W/vw,H/vh):Math.min(W/vw,H/vh)}
 function mobDet(d){let last=0,closed=false;return{detectForVideo(img,t){t=Math.max(t,last+1);last=t;return d.detectForVideo(img,t)},close(){if(!closed){closed=true;d.close()}}}}
 {
 const $=id=>document.getElementById(id);
@@ -2111,10 +2132,10 @@ function hLoop(){if(!H.on)return;const v=$('hV');const t=performance.now();
     const pick=$('cHand').value;if(pick!=='both'){const out2=out.filter(o=>o.nm===pick);out.length=0;out.push(...out2)}
     H.cur=out;H.gnow=gUpdate(out);if(H.game){const mp=hMap();H.game.step(out,t,mp)}if(HT.run)tStep(out,t);dStep(out,t);hDraw(out);hPanel(out,t);if(H.rec)for(const o of out)H.rec.push([(t-H.recT0)/1000,o.nm,...Object.values(o.m.ang),...Object.values(o.m.pin)].map(x=>typeof x==='number'?x.toFixed(2):x).join(','))}
   requestAnimationFrame(hLoop)}
-function hMap(){const v=$('hV'),box=$('hBox');const W=box.clientWidth,Hh=box.clientHeight,vw=v.videoWidth||16,vh=v.videoHeight||9,k=Math.min(W/vw,Hh/vh),ox=(W-vw*k)/2,oy=(Hh-vh*k)/2,mir=$('hMirror').checked;
+function hMap(){const v=$('hV'),box=$('hBox');const W=box.clientWidth,Hh=box.clientHeight,vw=v.videoWidth||16,vh=v.videoHeight||9,k=hFitK(W,Hh,vw,vh),ox=(W-vw*k)/2,oy=(Hh-vh*k)/2,mir=$('hMirror').checked;
   const f=(p,disp)=>disp?[ox+p.x*vw*k,oy+p.y*vh*k]:[ox+(mir?1-p.x:p.x)*vw*k,oy+p.y*vh*k];f.W=vw*k;f.H=vh*k;f.k=k;f.vw=vw;f.ox=ox;f.oy=oy;return f}
 function hDraw(out){const v=$('hV'),cv=$('hCv'),box=$('hBox');const W=box.clientWidth,Hh=box.clientHeight,dpr=devicePixelRatio||1;if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(Hh*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(Hh*dpr)}
-  const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,Hh);const vw=v.videoWidth||16,vh=v.videoHeight||9,k=Math.min(W/vw,Hh/vh),ox=(W-vw*k)/2,oy=(Hh-vh*k)/2;const mir=$('hMirror').checked;
+  const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,Hh);const vw=v.videoWidth||16,vh=v.videoHeight||9,k=hFitK(W,Hh,vw,vh),ox=(W-vw*k)/2,oy=(Hh-vh*k)/2;const mir=$('hMirror').checked;
   zoomApply();const X=p=>[ox+(mir?1-p.x:p.x)*vw*k,oy+p.y*vh*k];const thr=+$('hThr').value||12;
   try{fxFrame(c,out,hMap())}catch(e){console.warn(e)}
   for(const o of out){const P=o.img.map(X);
@@ -3082,31 +3103,49 @@ window.__ohs={H,S,L,V,parseBVH,takeFromBVH,analyzeTake,fkFrame,run,liveStep,newS
 // site público (GitHub Pages): só o app da mão
 (function pubInit(){if(!/\.github\.io$/.test(location.hostname)&&!new URLSearchParams(location.search).has('somao'))return;document.body.classList.add('pub');try{setMode('hand')}catch(e){}$('appNav').style.display='none';$('appTitle').textContent='Mão ao vivo';document.title='Mão ao vivo';const l=$('appLede');if(l)l.textContent='Rastreamento das mãos pela câmera: medidas, gestos, jogos e efeitos 3D. Tudo roda no seu aparelho; nenhuma imagem sai dele.';const o=[...$('hDet').options].find(x=>x.value==='wilor');if(o)o.remove()})();
 // ---------- modo celular / tablet ----------
-(function mobInit(){if(!MOB)return;document.body.classList.add('mob');
+(function mobInit(){if(!MOB)return;const B=document.body;B.classList.add('mob');
   try{setMode('hand')}catch(e){}
   $('hRes').value='1280x720';$('hSrc').value='cam';if(HCFG.cZoom===undefined)$('cZoom').checked=false;
-  // painel deslizante com as abas da mão
-  const sheet=document.createElement('div');sheet.id='mSheet';sheet.innerHTML='<div class="mGrab"></div>';const body=document.createElement('div');body.className='mBody';
-  const tabs=document.querySelector('#handSec .htabs');sheet.appendChild(tabs);sheet.appendChild(body);document.querySelectorAll('#handSec .hp').forEach(p=>body.appendChild(p));
+  let MS={};try{MS=JSON.parse(localStorage.getItem('ohsMob'))||{}}catch(e){}const msave=()=>{try{localStorage.setItem('ohsMob',JSON.stringify(MS))}catch(e){}};
+  // painel retrátil (por cima da câmera; arraste a alça para mudar a altura ou para fechar)
+  const sheet=document.createElement('div');sheet.id='mSheet';sheet.innerHTML='<div class="mHead"><div class="mGrab"><i></i></div><button type="button" class="mX" aria-label="Fechar o painel">✕</button></div>';const body=document.createElement('div');body.className='mBody';
+  sheet.appendChild(document.querySelector('#handSec .htabs'));sheet.appendChild(body);document.querySelectorAll('#handSec .hp').forEach(p=>body.appendChild(p));
   const hp=document.querySelector('#handSec .hstage>.hpanel');if(hp&&$('hp-med'))$('hp-med').prepend(hp.firstElementChild);
-  document.body.appendChild(sheet);
-  const setSheet=o=>{document.body.classList.toggle('msheet',o);$('mPanel').setAttribute('aria-pressed',o)};
-  $('mPanel').addEventListener('click',()=>setSheet(!document.body.classList.contains('msheet')));
-  sheet.querySelector('.mGrab').addEventListener('click',()=>setSheet(false));
-  let y0=null;sheet.addEventListener('touchstart',e=>{if(e.target.closest('.mBody'))return;y0=e.touches[0].clientY},{passive:true});sheet.addEventListener('touchend',e=>{if(y0!==null&&e.changedTouches[0].clientY-y0>50)setSheet(false);y0=null},{passive:true});
-  // ao escolher um jogo, fecha o painel para liberar a tela
+  B.appendChild(sheet);
+  const land=()=>matchMedia('(orientation:landscape)').matches;
+  const applySize=()=>{if(MS.sh)sheet.style.setProperty('--sh',MS.sh+'dvh');if(MS.sw)sheet.style.setProperty('--sw',MS.sw+'vw')};applySize();
+  const setSheet=o=>{B.classList.toggle('msheet',o);$('mPanel').setAttribute('aria-pressed',o);if(!o)poke()};
+  $('mPanel').addEventListener('click',()=>setSheet(!B.classList.contains('msheet')));
+  sheet.querySelector('.mX').addEventListener('click',()=>setSheet(false));
+  const head=sheet.querySelector('.mHead');let drag=null;
+  head.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;drag={x:e.clientX,y:e.clientY,h:sheet.getBoundingClientRect().height,w:sheet.getBoundingClientRect().width};sheet.classList.add('drag');head.setPointerCapture(e.pointerId)});
+  head.addEventListener('pointermove',e=>{if(!drag)return;if(land()){const w=Math.max(200,Math.min(innerWidth*0.9,drag.w-(e.clientX-drag.x)));sheet.style.setProperty('--sw',(w/innerWidth*100)+'vw')}else{const h=Math.max(80,Math.min(innerHeight*0.92,drag.h-(e.clientY-drag.y)));sheet.style.setProperty('--sh',(h/innerHeight*100)+'dvh')}});
+  head.addEventListener('pointerup',e=>{if(!drag)return;sheet.classList.remove('drag');const r=sheet.getBoundingClientRect();
+    if(land()){const f=r.width/innerWidth;if(f<0.22){setSheet(false);applySize()}else{MS.sw=Math.round(f*100);sheet.style.setProperty('--sw',MS.sw+'vw');msave()}}
+    else{const f=r.height/innerHeight,snaps=[0.32,0.5,0.75,0.92];if(f<0.18&&e.clientY-drag.y>30){setSheet(false);applySize()}else if(Math.abs(e.clientY-drag.y)<6){}else{const sn=snaps.reduce((a,b)=>Math.abs(b-f)<Math.abs(a-f)?b:a);MS.sh=Math.round(sn*100);sheet.style.setProperty('--sh',MS.sh+'dvh');msave()}}drag=null});
   sheet.addEventListener('click',e=>{if(e.target.closest('[data-game]'))setTimeout(()=>setSheet(false),150)});
+  // controles que se recolhem sozinhos com a câmera ligada; toque na tela para trazê-los de volta
+  let hideT=0;const hideBar=()=>{B.classList.add('mhide')};
+  const poke=()=>{B.classList.remove('mhide');clearTimeout(hideT);if(H.on&&!B.classList.contains('msheet')&&MS.auto!==false)hideT=setTimeout(hideBar,4500)};
+  $('mHide').addEventListener('click',e=>{e.stopPropagation();hideBar()});$('mTab').addEventListener('click',poke);
+  $('hBox').addEventListener('click',()=>{if(B.classList.contains('msheet'))return;B.classList.contains('mhide')?poke():hideBar()});
+  $('mBar').addEventListener('pointerdown',poke);
+  // mensagens somem depois de alguns segundos
+  let qT=0;new MutationObserver(()=>{B.classList.remove('mquiet');clearTimeout(qT);qT=setTimeout(()=>B.classList.add('mquiet'),4000)}).observe($('hMsg'),{childList:true,characterData:true,subtree:true});
   // ligar/desligar
   const sync=()=>{const on=!!H.on;$('mOn').classList.toggle('on',on);$('mOn').innerHTML=on?'<b>■</b><span>Parar</span>':'<b>▶</b><span>Ligar</span>';
     if(on&&navigator.wakeLock&&!MOBS.wake)navigator.wakeLock.request('screen').then(w=>{MOBS.wake=w;w.addEventListener('release',()=>{MOBS.wake=null})}).catch(()=>{});
-    if(!on&&MOBS.wake){MOBS.wake.release().catch(()=>{});MOBS.wake=null}};
+    if(!on&&MOBS.wake){MOBS.wake.release().catch(()=>{});MOBS.wake=null}poke()};
   new MutationObserver(sync).observe($('hOn'),{childList:true,characterData:true,subtree:true});
   $('mOn').addEventListener('click',()=>{$('hMirror').checked=MOBS.facing==='user';$('hOn').click()});
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&H.on&&!MOBS.wake)sync()});
+  // preencher a tela (corta as bordas) ou mostrar a imagem inteira
+  const setFit=f=>{MOBS.fill=f;B.classList.toggle('fill',f);$('mFit').setAttribute('aria-pressed',f);$('mFit').innerHTML=f?'<b>⤢</b><span>Preencher</span>':'<b>⤡</b><span>Inteira</span>';MS.fill=f;msave()};
+  setFit(MS.fill!==false);$('mFit').addEventListener('click',()=>{setFit(!MOBS.fill);$('hMsg').textContent=MOBS.fill?'Câmera preenchendo a tela':'Imagem inteira da câmera'});
   // trocar câmera frontal/traseira
   $('mCam').addEventListener('click',async()=>{MOBS.facing=MOBS.facing==='user'?'environment':'user';$('hMirror').checked=MOBS.facing==='user';$('hMsg').textContent=MOBS.facing==='user'?'Câmera frontal':'Câmera traseira';
     if(H.on&&!H.file){hStop();await new Promise(r=>setTimeout(r,250));$('hOn').click()}});
-  // foto: vídeo + efeitos + mão 3D
+  // foto: vídeo + efeitos + mão 3D, do jeito que aparece na tela
   $('mShot').addEventListener('click',async()=>{const v=$('hV'),box=$('hBox');if(!v.videoWidth){$('hMsg').textContent='Ligue a câmera primeiro.';return}
     const W=box.clientWidth,Hh=box.clientHeight,d=Math.min(2,devicePixelRatio||1),o=document.createElement('canvas');o.width=Math.round(W*d);o.height=Math.round(Hh*d);const c=o.getContext('2d');c.fillStyle='#000';c.fillRect(0,0,o.width,o.height);
     const m=hMap();c.save();c.scale(d,d);if($('hMirror').checked){c.translate(W,0);c.scale(-1,1);c.drawImage(v,W-m.ox-m.W,m.oy,m.W,m.H)}else c.drawImage(v,m.ox,m.oy,m.W,m.H);c.restore();
@@ -3118,6 +3157,8 @@ window.__ohs={H,S,L,V,parseBVH,takeFromBVH,analyzeTake,fkFrame,run,liveStep,newS
   // tela cheia (Android/tablets; no iPhone o app instalado na tela inicial já abre sem barras)
   const fsOk=!!(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen);if(!fsOk)$('mFull').style.display='none';
   $('mFull').addEventListener('click',()=>{const el=document.documentElement;if(document.fullscreenElement||document.webkitFullscreenElement){(document.exitFullscreen||document.webkitExitFullscreen).call(document)}else{(el.requestFullscreen||el.webkitRequestFullscreen).call(el)}});
+  // opção nos Ajustes: recolher os controles sozinho
+  const cfg=$('hp-cfg');if(cfg){const l=document.createElement('label');l.className='chk';l.innerHTML='<input type="checkbox" id="mAuto"> celular: recolher os botões sozinho depois de 4 s';cfg.prepend(l);$('mAuto').checked=MS.auto!==false;$('mAuto').addEventListener('change',()=>{MS.auto=$('mAuto').checked;msave();poke()})}
   $('hMsg').textContent='Toque em ▶ Ligar para abrir a câmera.';
 })();
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
