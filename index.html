@@ -407,6 +407,7 @@ body.mob .hp .row{flex-wrap:wrap}
         <label class="chk"><input type="checkbox" id="fxTrail"> 🌈 rastros de luz nas pontas dos dedos</label>
         <label class="chk"><input type="checkbox" id="fxMag"> 🧲 ímã de partículas (indicador atrai, mão aberta empurra)</label>
         <label class="chk"><input type="checkbox" id="fxWeb" checked> 🧵 fios de luz entre os dedos das duas mãos</label>
+        <label class="chk"><input type="checkbox" id="fxZap" checked> ⚡ relâmpago dos dedos: estique indicador e médio juntos (apontando) com os outros dobrados</label>
         <label class="chk"><input type="checkbox" id="fxBolt" checked> 🌩️ relâmpago entre polegar e indicador no gesto L</label>
         <label class="chk"><input type="checkbox" id="fxShock" checked> 💥 onda de choque: feche o punho e abra rápido</label>
         <label class="chk"><input type="checkbox" id="fxRepul" checked> 🖐️💠 raio da palma: abra a mão com a palma para a câmera, segure parada ~½ s e ela dispara (feche e abra para recarregar)</label>
@@ -655,7 +656,7 @@ body.mob .hp .row{flex-wrap:wrap}
 <script>
 // modo celular/tablet: abre direto no app da mão (?mao força; ?pc desliga)
 var MOB=(()=>{const q=new URLSearchParams(location.search);if(q.has('pc'))return false;if(q.has('mao')||q.has('saida'))return true;const touchOnly=matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches,ipad=/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1;return touchOnly||ipad||matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<=1024})();
-var APPV='07/12 22:50';
+var APPV='08/12 12:10';
 var SAIDA=new URLSearchParams(location.search).has('saida');
 var MOBS={facing:'user',wake:null,fill:true};
 // no celular só 2 detectores (1 e 2 mãos) são criados; este invólucro garante tempos sempre crescentes quando o mesmo detector é usado duas vezes no quadro
@@ -2375,11 +2376,11 @@ $('dRec').addEventListener('click',()=>{const nm=$('dName').value.trim();if(!nm)
 const FXCFG=(()=>{try{return JSON.parse(localStorage.getItem('ohsFx'))||{}}catch(e){return{}}})();if(FXCFG.r3v!==2){FXCFG.fx3dFlip=false;FXCFG.r3v=2}
 const FX={waves:[],portals:[],parts:[],trails:{},vis:0,visT:0,mode:0,lastT:0,orb:0,plate:null,known:null,seg:null};
 const fxEl=id=>$(id);
-function fxSave(){for(const id of['fxFilm','fxZmMode','fxMus','fxNames','fxMag','fxWeb','fxBolt','fxShock','fxPortal','fx3d','fx3dStyle','fx3dHand','fx3dSpin','fxZoom','fxSkin','fxOrb','fxLaser','fxFlame','fxTrail','fxSpark','fxStars','fxVan','fxVanOn','fxVanOff','fx3dSkin','fx3dFlip','fx3dThick','fxRepul'])FXCFG[id]=fxEl(id).type==='checkbox'?fxEl(id).checked:fxEl(id).value;try{localStorage.setItem('ohsFx',JSON.stringify(FXCFG))}catch(e){}}
+function fxSave(){for(const id of['fxFilm','fxZmMode','fxMus','fxNames','fxMag','fxWeb','fxBolt','fxShock','fxPortal','fx3d','fx3dStyle','fx3dHand','fx3dSpin','fxZoom','fxSkin','fxOrb','fxLaser','fxFlame','fxTrail','fxSpark','fxStars','fxVan','fxVanOn','fxVanOff','fx3dSkin','fx3dFlip','fx3dThick','fxRepul','fxZap'])FXCFG[id]=fxEl(id).type==='checkbox'?fxEl(id).checked:fxEl(id).value;try{localStorage.setItem('ohsFx',JSON.stringify(FXCFG))}catch(e){}}
 function fxOptsGestos(){const st=GESTS.map(g=>g[0]).concat(GCUST.map(g=>g.name)),dy=['Deslizar para baixo','Deslizar para cima','Deslizar para a esquerda','Deslizar para a direita','Acenar','Círculo horário','Círculo anti-horário'].concat([...new Set(DY.tpl.map(x=>x.name))]);
   return['<optgroup label="Movimentos">',...dy.map(n=>`<option>${esc(n)}</option>`),'</optgroup><optgroup label="Gestos parados">',...st.map(n=>`<option>${esc(n)}</option>`),'</optgroup>'].join('')}
 function fxInit(){for(const id of['fxVanOn','fxVanOff'])fxEl(id).innerHTML=fxOptsGestos();fxEl('fxVanOn').value=FXCFG.fxVanOn||'Deslizar para baixo';fxEl('fxVanOff').value=FXCFG.fxVanOff||'Deslizar para cima';
-  for(const id of['fxFilm','fxZmMode','fxMus','fxNames','fxMag','fxWeb','fxBolt','fxShock','fxPortal','fx3d','fx3dStyle','fx3dHand','fx3dSpin','fxZoom','fxSkin','fxOrb','fxLaser','fxFlame','fxTrail','fxSpark','fxStars','fxVan','fx3dSkin','fx3dFlip','fx3dThick','fxRepul']){const el=fxEl(id);if(FXCFG[id]!==undefined){if(el.type==='checkbox')el.checked=FXCFG[id];else el.value=FXCFG[id]}}
+  for(const id of['fxFilm','fxZmMode','fxMus','fxNames','fxMag','fxWeb','fxBolt','fxShock','fxPortal','fx3d','fx3dStyle','fx3dHand','fx3dSpin','fxZoom','fxSkin','fxOrb','fxLaser','fxFlame','fxTrail','fxSpark','fxStars','fxVan','fx3dSkin','fx3dFlip','fx3dThick','fxRepul','fxZap']){const el=fxEl(id);if(FXCFG[id]!==undefined){if(el.type==='checkbox')el.checked=FXCFG[id];else el.value=FXCFG[id]}}
   if(!fxEl('fxSkin').value)fxEl('fxSkin').value='none';document.querySelectorAll('#hp-fx select,#hp-fx input').forEach(el=>el.addEventListener('change',fxSave))}
 fxInit();
 fxEl('fx3dSkin').addEventListener('change',()=>{if(fxEl('fx3dSkin').value!=='none'){r3Init();if(!H.on){R3.prev=true;$('fx3dPrev').textContent='⏹ Parar prévia'}}else{R3.prev=false;$('fx3dPrev').textContent='👁 Prévia sem câmera';$('hGl').style.display='none'}});
@@ -2404,47 +2405,78 @@ const fireCol=u=>`hsl(${Math.round(55-50*u)},100%,${Math.round(65-30*u)}%)`,iceC
 const FCH=[[0,1,2,3,4],[0,5,6,7,8],[9,10,11,12],[13,14,15,16],[0,17,18,19,20],[5,9,13,17]];
 function handPath(c,P){for(const ch of FCH){c.beginPath();ch.forEach((i,k)=>k?c.lineTo(P[i][0],P[i][1]):c.moveTo(P[i][0],P[i][1]));c.stroke()}}
 function palmPoly(c,P){c.beginPath();[0,1,5,9,13,17].forEach((i,k)=>k?c.lineTo(P[i][0],P[i][1]):c.moveTo(P[i][0],P[i][1]));c.closePath()}
-// chama na palma: uma labareda viva nascendo do centro da palma (sobe sempre para cima, como fogo de verdade);
-// cresce com a mão aberta, diminui ao fechar e apaga em fumaça com o punho
-const FLM={t:-1,i:0,s:[]};
-function drawPalmFlame(c,P,hs,t,dt,ho,map){if(FLM.t!==t){FLM.t=t;FLM.i=0}const k=ho?ho.nm:FLM.i++,st=FLM.s[k]||(FLM.s[k]={o:0.6,x:P[9][0],y:P[9][1],hs:hs});
-  // tamanho real da mão em 3D (não encolhe quando a mão gira e a palma aparece de lado)
+// chama na palma (realista): bola de fogo girando acima da palma + línguas de fogo que sobem se enrolando
+// (partículas levadas por um campo de turbulência), brasas soltas, brilho difuso e luz quente na mão.
+// Cresce com a mão aberta, apaga em fumaça com o punho; tamanho e abertura usam a mão em 3D (não some ao girar).
+const FLM={t:-1,i:0,s:{},cv:null,bl:null};
+// camada de luz com brilho difuso (usada pelo relâmpago)
+const ZAPL={cv:null,bl:null};
+function zapLayer(c){if(!ZAPL.cv){ZAPL.cv=document.createElement('canvas');ZAPL.bl=document.createElement('canvas')}const F=ZAPL.cv,W=c.canvas.width,H=c.canvas.height;if(F.width!==W||F.height!==H){F.width=W;F.height=H}const f=F.getContext('2d');f.setTransform(1,0,0,1,0,0);f.clearRect(0,0,W,H);f.setTransform(c.getTransform());f.globalCompositeOperation='lighter';return f}
+function zapFlush(c,bloom){const F=ZAPL.cv,B=ZAPL.bl,W=F.width,H=F.height,bw=Math.max(1,W>>3),bh=Math.max(1,H>>3);if(B.width!==bw||B.height!==bh){B.width=bw;B.height=bh}const b=B.getContext('2d');b.clearRect(0,0,bw,bh);b.drawImage(F,0,0,bw,bh);
+  c.save();c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='lighter';c.imageSmoothingEnabled=true;c.globalAlpha=bloom;c.drawImage(B,0,0,W,H);c.globalAlpha=bloom*0.6;c.drawImage(B,-W*0.015,-H*0.015,W*1.03,H*1.03);c.globalAlpha=1;c.drawImage(F,0,0);c.restore()}
+function flNoise(x,y,t){return Math.sin(x*1.3+t*1.1)*Math.cos(y*0.9-t*1.6)+0.7*Math.sin(x*2.4-y*1.7+t*2.4)+0.4*Math.cos(x*4.1+y*3.3-t*3.3)}
+function flCol(u){ // cor ao longo da vida: branco-amarelado → amarelo → laranja → vermelho escuro
+  if(u<0.1)return[255,190,120];if(u<0.3){const k=(u-0.1)/0.2;return[255,190-60*k,120-90*k]}if(u<0.6){const k=(u-0.3)/0.3;return[255,130-60*k,30-20*k]}const k=Math.min(1,(u-0.6)/0.4);return[230-80*k,70-45*k,10-6*k]}
+function drawPalmFlame(c,P,hs,t,dt,ho,map){if(FLM.t!==t){FLM.t=t;FLM.i=0}const key=ho?ho.nm:'h'+(FLM.i++);
+  const st=FLM.s[key]||(FLM.s[key]={o:0.5,x:0,y:0,hs:hs,ps:[],em:[],acc:0,acE:0,init:false});
+  // tamanho real da mão em 3D
   if(ho&&map&&ho.img){const q=i=>{const d=map(ho.img[i]);return[d[0],d[1],(ho.img[i].z||0)*map.W]},a=q(0),b=q(9),h3=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]);if(h3>0)hs=clamp(h3,hs,hs*3)}
   st.hs+=(hs-st.hs)*Math.min(1,dt*6);hs=st.hs;
-  const cx=(P[0][0]*0.5+P[5][0]+P[9][0]*1.2+P[13][0]+P[17][0])/4.7,cy=(P[0][1]*0.5+P[5][1]+P[9][1]*1.2+P[13][1]+P[17][1])/4.7;
-  // abertura pelos dedos esticados/dobrados (reconhecimento em 3D, vale com a mão girada)
-  let open;try{const fs=fingerState(ho.m,ho),nF=Object.values(fs.F).filter(Boolean).length+(fs.thumbExt?1:0),nC=Object.values(fs.C).filter(Boolean).length;open=nC>=3?0:clamp((nF-1)/3,0.15,1)}catch(e){let d=0;for(const i of[8,12,16,20])d+=Math.hypot(P[i][0]-cx,P[i][1]-cy);d/=4*hs;open=clamp((d-0.6)/0.7,0,1)}
-  const _o=open,a=Math.min(1,dt*8);st.o+=(open-st.o)*a;
-  // a base acompanha a palma com leve atraso (a chama "arrasta" ao mexer a mão)
-  const vx=(cx-st.x)/Math.max(dt,1/120);st.x+=(cx-st.x)*Math.min(1,dt*30);st.y+=(cy-st.y)*Math.min(1,dt*30);
-  const o=st.o,H=hs*(0.4+1.9*o),W=hs*(0.2+0.38*o),lean=clamp(-vx/(hs*12),-0.6,0.6);
+  let open;try{const fs=fingerState(ho.m,ho),nF=Object.values(fs.F).filter(Boolean).length+(fs.thumbExt?1:0),nC=Object.values(fs.C).filter(Boolean).length;open=nC>=3?0:clamp((nF-1)/3,0.2,1)}catch(e){open=1}
+  st.o+=(open-st.o)*Math.min(1,dt*(open>st.o?5:9));const o=st.o;
+  // centro da bola: um pouco acima do centro da palma
+  const pcx=(P[0][0]*0.5+P[5][0]+P[9][0]*1.2+P[13][0]+P[17][0])/4.7,pcy=(P[0][1]*0.5+P[5][1]+P[9][1]*1.2+P[13][1]+P[17][1])/4.7;
+  const cx=pcx,cy=pcy-hs*(0.18+0.22*o);if(!st.init){st.x=cx;st.y=cy;st.init=true}
+  const mx=cx-st.x,my=cy-st.y;st.x=cx;st.y=cy;
+  const R=hs*(0.1+0.2*o); // raio da bola de fogo
+  // partículas: as novas acompanham a mão, as velhas ficam para trás (a chama "arrasta" quando a mão se move)
+  for(const p of st.ps){const f=1-Math.min(1,p.a/p.L)*0.85;p.x+=mx*f;p.y+=my*f;for(const q of p.tr){q[0]+=mx*f;q[1]+=my*f}}
+  for(const p of st.em){p.x+=mx*0.3;p.y+=my*0.3}
+  // emissão
+  if(o>0.05){st.acc+=dt*(340*o+40);while(st.acc>=1&&st.ps.length<700){st.acc--;const an=Math.random()*Math.PI*2,rr=R*Math.sqrt(Math.random())*0.9,x=cx+Math.cos(an)*rr,y=cy+Math.sin(an)*rr*0.85;
+      const L=(0.55+Math.random()*0.8)*(0.55+0.6*o),sw=(Math.random()<0.5?-1:1);
+      st.ps.push({x,y,px:x,py:y,vx:-Math.sin(an)*hs*1.8*sw*0.4+(Math.random()-.5)*hs*0.4,vy:-hs*(0.6+Math.random()*0.9),a:0,L,s:hs*(0.018+Math.random()*0.04)*(0.6+0.5*o),seed:Math.random()*100,tr:[[x,y]]})}}
+  st.acE+=dt*(o>0.05?14+30*o:3);while(st.acE>=1&&st.em.length<160){st.acE--;const an=Math.random()*Math.PI*2;st.em.push({x:cx+Math.cos(an)*R,y:cy+Math.sin(an)*R,vx:Math.cos(an)*hs*(0.3+Math.random()*1.2),vy:-hs*(0.5+Math.random()*1.6),a:0,L:1+Math.random()*1.8,s:hs*(0.008+Math.random()*0.014),f:Math.random()*20})}
+  // movimento: empuxo para cima + turbulência (campo rotacional) + arrasto
+  const sc=1/hs,e=0.05;
+  for(const p of st.ps){p.px=p.x;p.py=p.y;p.a+=dt;const u=p.a/p.L,nx=(p.x-cx)*sc,ny=(p.y-cy)*sc,tt=t*1.4+p.seed*0.02;
+    const dpx=(flNoise(nx,ny+e,tt)-flNoise(nx,ny-e,tt))/(2*e),dpy=(flNoise(nx+e,ny,tt)-flNoise(nx-e,ny,tt))/(2*e),turb=hs*(1.6+6.5*u);
+    p.vx+=(dpx*turb-p.vx*1.1)*dt;p.vy+=(-dpy*turb*0.6-hs*(4.6+4*u)*(0.35+0.65*o)-p.vy*1.0)*dt;
+    // nos primeiros instantes, giram em volta do centro (os filamentos da bola)
+    if(u<0.25){const dx=p.x-cx,dy=p.y-cy;p.vx+=-dy*9*dt;p.vy+=dx*9*dt-hs*1.5*dt}
+    p.x+=p.vx*dt;p.y+=p.vy*dt;p.tr.push([p.x,p.y]);if(p.tr.length>9)p.tr.shift()}
+  for(const p of st.ps)if(p.a>=p.L&&Math.random()<0.035)spawn(p.x,p.y,p.vx*0.2,-hs*0.6,1.5,'rgba(55,48,44,.28)',hs*0.2,'smoke',-hs*0.15);
+  st.ps=st.ps.filter(p=>p.a<p.L);
+  for(const p of st.em){p.a+=dt;const nx=(p.x-cx)*sc,ny=(p.y-cy)*sc;p.vx+=(flNoise(ny,nx,t)*hs*0.8-p.vx*0.5)*dt;p.vy+=(-hs*0.35-p.vy*0.4)*dt;p.x+=p.vx*dt;p.y+=p.vy*dt}
+  st.em=st.em.filter(p=>p.a<p.L);
+  // ---- desenho numa camada separada (soma de luz + brilho difuso) ----
+  const W=c.canvas.width,Hc=c.canvas.height;if(!FLM.cv){FLM.cv=document.createElement('canvas');FLM.bl=document.createElement('canvas')}
+  const F=FLM.cv;if(F.width!==W||F.height!==Hc){F.width=W;F.height=Hc}const f=F.getContext('2d');f.setTransform(1,0,0,1,0,0);f.clearRect(0,0,W,Hc);f.setTransform(c.getTransform());
+  f.globalCompositeOperation='lighter';f.lineCap='round';
+  // línguas de fogo: cada partícula desenha o seu rastro como um filete suave → chamas finas que sobem se enrolando
+  for(const p of st.ps){const u=p.a/p.L,[r,g,b]=flCol(u),al=(u<0.15?0.2+0.8*u/0.15:1)*Math.pow(1-u,1.1)*0.3;if(al<0.01||p.tr.length<2)continue;
+    const w=p.s*(0.8+2.2*u),T=p.tr;f.beginPath();f.moveTo(T[0][0],T[0][1]);for(let q=1;q<T.length-1;q++){const mxq=(T[q][0]+T[q+1][0])/2,myq=(T[q][1]+T[q+1][1])/2;f.quadraticCurveTo(T[q][0],T[q][1],mxq,myq)}f.lineTo(T[T.length-1][0],T[T.length-1][1]);
+    f.strokeStyle=`rgba(${r|0},${g|0},${b|0},${al})`;f.lineWidth=w;f.stroke();
+    if(u<0.3){f.strokeStyle=`rgba(255,225,170,${al*0.5})`;f.lineWidth=w*0.28;f.stroke()}}
+  if(o>0.05){
+    // bola de fogo: núcleo quente + filamentos girando
+    const fl=0.9+0.1*Math.sin(t*23)*Math.sin(t*7.1);
+    let g=f.createRadialGradient(cx,cy,0,cx,cy,R*1.9);g.addColorStop(0,`rgba(255,220,160,${0.45*o*fl})`);g.addColorStop(0.3,`rgba(255,150,50,${0.32*o})`);g.addColorStop(0.65,`rgba(230,80,15,${0.18*o})`);g.addColorStop(1,'rgba(200,50,0,0)');
+    f.fillStyle=g;f.beginPath();f.arc(cx,cy,R*1.9,0,7);f.fill();
+    for(let n=0;n<16;n++){const ph=n*0.7+t*(2.2+n*0.35)*(n%2?1:-1),rx=R*(0.55+0.45*((n*37)%10)/10),ry=rx*(0.35+0.25*Math.sin(n+t)),rot=n*0.9+t*0.6*(n%3?1:-1);
+      f.strokeStyle=`rgba(255,${140+(n%6)*14},${40+(n%5)*12},${0.6*o})`;f.lineWidth=Math.max(1,R*0.055);f.beginPath();f.ellipse(cx,cy,rx,ry,rot,ph,ph+2.4);f.stroke()}
+    for(let n=0;n<26;n++){const an=n*2.399+t*(1.5+(n%5)*0.3),rr=R*(0.2+0.75*((n*53)%17)/17);f.fillStyle=`rgba(255,${200+(n%4)*12},140,${0.6*o})`;f.beginPath();f.arc(cx+Math.cos(an)*rr,cy+Math.sin(an)*rr*0.85,Math.max(0.8,R*0.045),0,7);f.fill()}}
+  // brasas
+  for(const p of st.em){const u=p.a/p.L,al=(1-u)*(0.55+0.45*Math.sin(t*25+p.f));if(al<0.02)continue;f.fillStyle=`rgba(255,${190+40*(1-u)|0},${90*(1-u)|0},${al})`;f.beginPath();f.arc(p.x,p.y,p.s*(1+0.5*(1-u)),0,7);f.fill()}
+  // compõe: luz quente na mão, chama, e um brilho difuso (versão reduzida e ampliada)
   c.save();c.globalCompositeOperation='lighter';
-  // luz quente iluminando a mão
-  const gl=c.createRadialGradient(cx,cy-H*0.25,0,cx,cy-H*0.25,hs*(0.9+0.8*o));gl.addColorStop(0,`rgba(255,150,40,${0.28*(0.35+o)})`);gl.addColorStop(1,'rgba(255,80,0,0)');c.fillStyle=gl;c.beginPath();c.arc(cx,cy-H*0.25,hs*(0.9+0.8*o),0,7);c.fill();
-  if(o>0.06){
-    // labareda: várias línguas de fogo em camadas (vermelho por fora → branco-amarelado no núcleo)
-    const tongue=(sc,ph,col0,col1,wb,ex)=>{const h=H*sc,w=W*wb,N=22,L=[],R=[];
-      for(let n=0;n<=N;n++){const u=n/N,sway=(Math.sin(t*6.3+ph+u*4.2)*0.55+Math.sin(t*11.7+ph*1.7+u*7)*0.3)*u*u*w*1.3+lean*u*u*h*0.5,
-        hw=w*Math.pow(Math.sin(Math.PI*Math.min(1,u*0.92+0.08)),0.75)*Math.pow(1-u,ex)*(1+0.12*Math.sin(t*17+ph+u*9)),y=-u*h;L.push([cx+sway-hw,cy+y]);R.push([cx+sway+hw,cy+y])}
-      c.beginPath();c.moveTo(L[0][0],L[0][1]);for(let n=1;n<L.length;n++)c.lineTo(L[n][0],L[n][1]);for(let n=R.length-1;n>=0;n--)c.lineTo(R[n][0],R[n][1]);c.closePath();
-      const g=c.createLinearGradient(cx,cy+w*0.3,cx,cy-h);g.addColorStop(0,col0);g.addColorStop(0.55,col1);g.addColorStop(1,'rgba(255,40,0,0)');c.fillStyle=g;c.fill()};
-    const fl=0.88+0.12*Math.sin(t*21)*Math.sin(t*5.3);
-    c.shadowColor='#ff5a00';c.shadowBlur=hs*0.35;
-    tongue(1.0*fl,0.0,'rgba(255,90,10,.55)','rgba(230,40,0,.35)',1.25,0.55);
-    tongue(0.78*fl,2.1,'rgba(255,120,20,.5)','rgba(255,70,0,.3)',0.9,0.5);
-    tongue(0.86*fl,4.3,'rgba(255,110,20,.45)','rgba(255,60,0,.25)',0.8,0.6);
-    c.shadowBlur=hs*0.18;
-    tongue(0.62*fl,1.3,'rgba(255,200,80,.8)','rgba(255,140,30,.5)',0.62,0.7);
-    c.shadowBlur=0;
-    tongue(0.36*fl,3.1,'rgba(255,250,215,.95)','rgba(255,215,120,.65)',0.38,0.9);
-    // brilho azulado na base (onde a chama é mais quente)
-    const gb=c.createRadialGradient(cx,cy,0,cx,cy,W*0.7);gb.addColorStop(0,`rgba(120,170,255,${0.35*o})`);gb.addColorStop(1,'rgba(60,90,255,0)');c.fillStyle=gb;c.beginPath();c.ellipse(cx,cy,W*0.7,W*0.35,0,0,7);c.fill();
-    // línguas soltas e faíscas subindo
-    if(Math.random()<0.5+0.5*o)spawn(cx+(Math.random()-.5)*W,cy-H*0.3,(Math.random()-.5)*hs*0.3-vx*0.15,-hs*(1.2+Math.random()*1.4)*(0.5+o),0.25+Math.random()*0.3,fireCol,W*(0.25+Math.random()*0.25),'dot',-hs*1.2);
-    if(Math.random()<0.25*o)spawn(cx+(Math.random()-.5)*W*0.6,cy-H*0.5,(Math.random()-.5)*hs*1.2,-hs*(1.6+Math.random()*2),0.9+Math.random()*0.8,'#ffd27a',hs*0.02,'dot',hs*0.3);
-    if(Math.random()<0.12*o)spawn(cx+(Math.random()-.5)*W*0.5,cy-H*0.95,(Math.random()-.5)*hs*0.2,-hs*0.9,1.4,'rgba(70,60,55,.5)',W*0.5,'smoke',-hs*0.2);
-  }else if(Math.random()<0.35)spawn(cx+(Math.random()-.5)*hs*0.2,cy-hs*0.1,(Math.random()-.5)*hs*0.2,-hs*0.7,1.6,'rgba(90,85,80,.45)',hs*0.12,'smoke',-hs*0.15); // punho: só fumaça
-  c.restore()}
+  const lr=hs*(1.1+0.9*o),gl=c.createRadialGradient(pcx,pcy,0,pcx,pcy,lr);gl.addColorStop(0,`rgba(255,150,60,${0.32*o})`);gl.addColorStop(0.5,`rgba(255,100,30,${0.12*o})`);gl.addColorStop(1,'rgba(255,60,0,0)');c.fillStyle=gl;c.beginPath();c.arc(pcx,pcy,lr,0,7);c.fill();
+  c.setTransform(1,0,0,1,0,0);c.drawImage(F,0,0);
+  const B=FLM.bl,bw=Math.max(1,W>>3),bh=Math.max(1,Hc>>3);if(B.width!==bw||B.height!==bh){B.width=bw;B.height=bh}const bx=B.getContext('2d');bx.clearRect(0,0,bw,bh);bx.drawImage(F,0,0,bw,bh);
+  c.globalAlpha=0.9;c.imageSmoothingEnabled=true;c.drawImage(B,0,0,W,Hc);c.globalAlpha=0.5;c.drawImage(B,-W*0.01,-Hc*0.01,W*1.02,Hc*1.02);c.restore();
+  // fumaça escura saindo do topo (e quando a mão fecha)
+  if(o<=0.05&&Math.random()<0.4*dt*60)spawn(cx+(Math.random()-.5)*hs*0.3,cy-hs*(o>0.05?1.3*o:0.1),(Math.random()-.5)*hs*0.3,-hs*0.8,1.6,'rgba(60,55,50,.35)',hs*0.22,'smoke',-hs*0.2);
+}
 function drawSkin(c,P,hs,skin,t,dt,o,map){const lw=hs*0.2;c.save();c.lineCap='round';c.lineJoin='round';
   if(skin==='fogo'){drawPalmFlame(c,P,hs,t,dt,o,map)}
   else if(skin==='gelo'){c.strokeStyle='rgba(180,235,255,.55)';c.lineWidth=lw*1.3;c.shadowColor='#9be7ff';c.shadowBlur=20;handPath(c,P);c.strokeStyle='rgba(255,255,255,.9)';c.lineWidth=lw*0.35;c.shadowBlur=0;handPath(c,P);palmPoly(c,P);c.fillStyle='rgba(170,230,255,.35)';c.fill();
@@ -2710,6 +2742,33 @@ function fxPowers2(c,out,map,t,dt){const Ps=out.map(o=>o.img.map(q=>map(q)));
     if(nC>=3){st.fist=t;st.charge=Math.min(1,(st.charge||0)+dt*2)}else if(st.fist&&t-st.fist>0.8){st.charge=0}
     if(st.charge>0&&nC>=3){c.save();c.globalCompositeOperation='lighter';const r=hs*(0.5+0.4*st.charge);const g=c.createRadialGradient(pc[0],pc[1],0,pc[0],pc[1],r);g.addColorStop(0,`rgba(180,220,255,${0.5*st.charge})`);g.addColorStop(1,'rgba(80,140,255,0)');c.fillStyle=g;c.beginPath();c.arc(pc[0],pc[1],r,0,7);c.fill();c.restore()}
     if(nF>=3&&st.fist&&t-st.fist<0.8&&st.charge>0.15){const pw=st.charge;st.fist=0;st.charge=0;FX.waves.push({x:pc[0],y:pc[1],t,R:Math.max(map.W,map.H)*(0.6+0.6*pw)});beepG(90,0.3);for(let j=0;j<60;j++){const an=Math.random()*7,sp=hs*(4+Math.random()*6);spawn(pc[0],pc[1],Math.cos(an)*sp,Math.sin(an)*sp,0.6,'#a5d8ff',hs*0.05)}}});
+  // relâmpago dos dedos: indicador + médio apontando → descarga elétrica grossa e ramificada saindo das pontas
+  if(fxEl('fxZap').checked)out.forEach((o,k)=>{const s=fingerState(o.m,o),P=Ps[k],st=FX['zp'+o.nm]=FX['zp'+o.nm]||{on:0,t0:0,next:0,bolts:[]},
+      pose=s.F.Indicador&&s.F.Médio&&!s.F.Anelar&&!s.F.Mínimo;
+    st.on=pose?Math.min(1,st.on+dt*6):Math.max(0,st.on-dt*8);if(st.on<=0){st.bolts=[];st.lit=false;return}
+    const hs=Math.hypot(P[9][0]-P[0][0],P[9][1]-P[0][1]),tip=[(P[8][0]+P[12][0])/2,(P[8][1]+P[12][1])/2],base=[(P[5][0]+P[9][0])/2,(P[5][1]+P[9][1])/2];
+    let dx=tip[0]-base[0],dy=tip[1]-base[1];const dl=Math.hypot(dx,dy)||1;dx/=dl;dy/=dl;
+    if(pose&&!st.lit&&st.on>=1){st.lit=true;beepG(70,0.25);beepG(2400,0.06)}
+    const len=Math.hypot(map.W,map.H)*1.1;
+    // nova forma do raio a cada ~60 ms (cintila como eletricidade de verdade)
+    if(t>=st.next){st.next=t+0.045+Math.random()*0.04;st.bolts=[];
+      const mk=(x0,y0,x1,y1,disp,iter)=>{let pts=[[x0,y0],[x1,y1]];for(let it=0;it<iter;it++){const np=[pts[0]];for(let q=0;q<pts.length-1;q++){const a=pts[q],b=pts[q+1],mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,ex=b[0]-a[0],ey=b[1]-a[1],el=Math.hypot(ex,ey)||1,off=(Math.random()-.5)*disp*el/len*2.2;np.push([mx-ey/el*off,my+ex/el*off],b)}pts=np;disp*=0.55}return pts};
+      const nMain=st.on>=1?2+(Math.random()<0.6?1:0):1;
+      for(let m=0;m<nMain;m++){const spread=(Math.random()-.5)*0.5,ca=Math.cos(spread),sa=Math.sin(spread),ux=dx*ca-dy*sa,uy=dx*sa+dy*ca,L=len*(st.on>=1?(0.75+Math.random()*0.35):0.12);
+        const main=mk(tip[0],tip[1],tip[0]+ux*L,tip[1]+uy*L,L*0.38,7);st.bolts.push({p:main,w:hs*(m?0.06:0.1),main:true});
+        for(let b=0;b<6;b++){const i0=4+Math.floor(Math.random()*(main.length*0.7)),a=main[Math.min(i0,main.length-1)],ba=(Math.random()-.5)*1.6,bl=L*(0.15+Math.random()*0.35),bx=ux*Math.cos(ba)-uy*Math.sin(ba),by=ux*Math.sin(ba)+uy*Math.cos(ba);
+          st.bolts.push({p:mk(a[0],a[1],a[0]+bx*bl,a[1]+by*bl,bl*0.45,5),w:hs*0.035})}}
+      // faíscas curtas em volta dos dedos
+      for(let b=0;b<5;b++){const an=Math.random()*7,r=hs*(0.25+Math.random()*0.45),x0=tip[0]+(Math.random()-.5)*hs*0.3,y0=tip[1]+(Math.random()-.5)*hs*0.3;st.bolts.push({p:mk(x0,y0,x0+Math.cos(an)*r,y0+Math.sin(an)*r,r*0.7,4),w:hs*0.018})}}
+    // desenho com brilho: halo azulado largo → contorno → núcleo branco
+    const g=zapLayer(c);const fl=0.75+0.25*Math.random(),A=st.on*fl;
+    for(const pass of[[5,'rgba(120,170,255,',0.18],[2.2,'rgba(190,220,255,',0.45],[1,'rgba(255,255,255,',1]])for(const b of st.bolts){g.strokeStyle=pass[1]+(pass[2]*A)+')';g.lineWidth=Math.max(1,b.w*pass[0]);g.lineJoin='miter';g.lineCap='round';g.beginPath();g.moveTo(b.p[0][0],b.p[0][1]);for(let q=1;q<b.p.length;q++)g.lineTo(b.p[q][0],b.p[q][1]);g.stroke()}
+    // dedos incandescentes
+    g.lineCap='round';for(const [a,b] of[[5,6],[6,7],[7,8],[9,10],[10,11],[11,12]]){g.strokeStyle=`rgba(235,245,255,${0.7*A})`;g.lineWidth=hs*0.16;g.beginPath();g.moveTo(P[a][0],P[a][1]);g.lineTo(P[b][0],P[b][1]);g.stroke()}
+    const gr=g.createRadialGradient(tip[0],tip[1],0,tip[0],tip[1],hs*0.9);gr.addColorStop(0,`rgba(255,255,255,${A})`);gr.addColorStop(0.4,`rgba(170,210,255,${0.5*A})`);gr.addColorStop(1,'rgba(80,140,255,0)');g.fillStyle=gr;g.beginPath();g.arc(tip[0],tip[1],hs*0.9,0,7);g.fill();
+    zapFlush(c,0.9);
+    // clarão do ambiente
+    c.save();c.globalCompositeOperation='lighter';c.fillStyle=`rgba(150,190,255,${0.07*A})`;c.fillRect(-1e4,-1e4,2e4,2e4);c.restore()});
   // raio da palma (disparo de energia em direção à câmera)
   if(fxEl('fxRepul').checked)out.forEach((o,k)=>{const s=fingerState(o.m,o),nF=Object.values(s.F).filter(Boolean).length+(s.thumbExt?1:0),nC=Object.values(s.C).filter(Boolean).length,P=Ps[k],
       hs=Math.hypot(P[9][0]-P[0][0],P[9][1]-P[0][1]),pc=[(P[0][0]*0.6+P[5][0]+P[9][0]*1.2+P[13][0]+P[17][0])/4.8,(P[0][1]*0.6+P[5][1]+P[9][1]*1.2+P[13][1]+P[17][1])/4.8],st=FX['rp'+o.nm]=FX['rp'+o.nm]||{ch:0,arm:true,fire:-9,x:pc[0],y:pc[1]};
