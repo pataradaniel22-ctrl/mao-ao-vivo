@@ -150,6 +150,9 @@ body.app-hand #ohsTabs,body.app-hand #results{display:none!important}
 body.mob #hFull{display:none}
 #hBox:fullscreen{width:100vw;height:100vh;max-height:none;aspect-ratio:auto;border-radius:0;background:#000}
 #hBox:-webkit-full-screen{width:100vw;height:100vh;max-height:none;aspect-ratio:auto;border-radius:0;background:#000}
+/* modo câmera virtual (?saida): só o vídeo com efeitos; controles aparecem ao mexer o mouse */
+body.saida .hstage .cam .tag,body.saida #mCam,body.saida #mTab{display:none!important}
+body.saida{cursor:none}body.saida:not(.mhide){cursor:auto}
 /* ---------- modo celular / tablet (app da mão): câmera na tela toda, controles flutuantes e retráteis ---------- */
 #mBar,#mTab,#mSheet .mHead{display:none}
 body.mob{background:#000;overscroll-behavior:none;overflow:hidden}
@@ -384,6 +387,7 @@ body.mob .hp .row{flex-wrap:wrap}
   <div class="hp" id="hp-fx" hidden>
     <div class="grid2">
       <label>Mão animada<select id="fxSkin"><option value="none">nenhuma (mão normal)</option><option value="fogo">🔥 Mão de fogo</option><option value="gelo">❄️ Mão de gelo</option><option value="lava">🌋 Mão de pedra e lava</option><option value="robo">🤖 Mão robótica</option><option value="esqueleto">💀 Raio-X (ossos)</option><option value="neon">⚡ Neon arco-íris</option><option value="cristal">💎 Mão de cristal</option><option value="energia">🔵 Luva de energia</option><option value="raiox">🩻 Raio-X anatômico (27 ossos)</option><option value="anatomia">🫀 Anatomia realista (músculos, tendões e ossos)</option><option value="cromo">🪞 Metal cromado líquido</option><option value="escamas">🦎 Escamas de réptil</option><option value="holo">🛰️ Holograma</option><option value="ouro">🥇 Mão de ouro</option><option value="pixel">👾 Pixel 8-bit</option><option value="eletrica">⚡ Elétrica</option><option value="fumaca">💨 Fumaça</option></select></label>
+      <div class="full" style="grid-column:1/-1;margin-bottom:6px"><button type="button" id="camVirt">📡 Usar no Meet / Zoom (janela para câmera virtual)</button> <small class="hint">Abre uma janela só com o vídeo e os efeitos. No OBS Studio: Captura de janela → esta janela → Iniciar câmera virtual. No Meet/Zoom escolha a câmera "OBS Virtual Camera". No PC use o atalho <b>CAMERA_VIRTUAL.cmd</b> (a janela não fica lenta atrás de outras).</small></div>
       <div><b>Mão 3D realista</b> <small class="hint">modelo 3D articulado (25 ossos) que segue sua mão, com luz e reflexos reais</small>
         <label>Material / luva<select id="fx3dSkin"><option value="none">desligada</option><option value="pele">🖐️ Pele humana</option><option value="latex">🧪 Luva cirúrgica (nitrílica)</option><option value="couro">🏍️ Luva de couro (moto)</option><option value="la">🧶 Luva de lã</option><option value="goleiro">🧤 Luva de goleiro</option><option value="boxe">🥊 Luva de boxe</option><option value="ouro">🥇 Ouro polido</option><option value="cromo">🪞 Cromo espelhado</option><option value="titanio">🤖 Titânio escovado (robô)</option><option value="marmore">🗿 Estátua de mármore</option></select></label>
         <div class="row" style="gap:8px;align-items:center;margin-top:4px"><button id="fx3dPrev" type="button">👁 Prévia sem câmera</button><label class="chk" style="margin:0"><input type="checkbox" id="fx3dFlip"> inverter lado do modelo</label></div>
@@ -644,8 +648,9 @@ body.mob .hp .row{flex-wrap:wrap}
 
 <script>
 // modo celular/tablet: abre direto no app da mão (?mao força; ?pc desliga)
-var MOB=(()=>{const q=new URLSearchParams(location.search);if(q.has('pc'))return false;if(q.has('mao'))return true;const touchOnly=matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches,ipad=/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1;return touchOnly||ipad||matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<=1024})();
+var MOB=(()=>{const q=new URLSearchParams(location.search);if(q.has('pc'))return false;if(q.has('mao')||q.has('saida'))return true;const touchOnly=matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches,ipad=/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1;return touchOnly||ipad||matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<=1024})();
 var APPV='07/12 22:15';
+var SAIDA=new URLSearchParams(location.search).has('saida');
 var MOBS={facing:'user',wake:null,fill:true};
 // no celular só 2 detectores (1 e 2 mãos) são criados; este invólucro garante tempos sempre crescentes quando o mesmo detector é usado duas vezes no quadro
 function hFitK(W,H,vw,vh){return MOB&&MOBS.fill?Math.max(W/vw,H/vh):Math.min(W/vw,H/vh)}
@@ -2088,8 +2093,8 @@ $('hOn').addEventListener('click',async()=>{if(H.on){hStop();return}const msg=$(
     if(H.file){const f=$('hFile').files[0];if(!f)throw new Error('escolha o vídeo da mão primeiro');v.srcObject=null;v.loop=true;v.muted=true;
       if($('hDet').value==='wilor'){H.pre=await wilorRun(f,msg);v.src='/api/video?'+Date.now()}else v.src=URL.createObjectURL(f);
       await new Promise((ok,bad)=>{v.onloadeddata=ok;v.onerror=()=>bad(new Error('não consegui abrir o vídeo'))});v.playbackRate=+$('hRate').value||1;await v.play()}
-    else{if(!MOB&&!$('hCam').value)await hListCams();const[w,h]=$('hRes').value.split('x').map(Number);
-    H.st=await navigator.mediaDevices.getUserMedia({video:MOB?{facingMode:{ideal:MOBS.facing},width:{ideal:w},height:{ideal:h},frameRate:{ideal:30}}:{deviceId:$('hCam').value?{exact:$('hCam').value}:undefined,width:{ideal:w},height:{ideal:h},frameRate:{ideal:60}},audio:false});
+    else{if((!MOB||SAIDA)&&!$('hCam').value)await hListCams();const[w,h]=$('hRes').value.split('x').map(Number);
+    H.st=await navigator.mediaDevices.getUserMedia({video:MOB&&!SAIDA?{facingMode:{ideal:MOBS.facing},width:{ideal:w},height:{ideal:h},frameRate:{ideal:30}}:{deviceId:$('hCam').value?{exact:$('hCam').value}:undefined,width:{ideal:w},height:{ideal:h},frameRate:{ideal:60}},audio:false});
     v.srcObject=H.st;await v.play()}msg.textContent='Carregando o detector de mãos…';
     let gpu=true;const loadDet=async()=>{
     if(window.__ohsVision)visionP=window.__ohsVision;if(!visionP)visionP=import(TV+'/vision_bundle.mjs').then(async mod=>({mod,fs:await mod.FilesetResolver.forVisionTasks(TV+'/wasm')}));const{mod,fs}=await visionP;
@@ -3127,6 +3132,7 @@ window.__ohs={H,S,L,V,parseBVH,takeFromBVH,analyzeTake,fkFrame,run,liveStep,newS
   if(!(box.requestFullscreen||box.webkitRequestFullscreen)){$('hFull').style.display='none';return}
   $('hFull').addEventListener('click',e=>{e.stopPropagation();tog()});box.addEventListener('dblclick',()=>{if(!MOB)tog()});
   const upd=()=>{$('hFull').textContent=fsEl()===box?'✕ Sair da tela cheia':'⛶ Tela cheia'};document.addEventListener('fullscreenchange',upd);document.addEventListener('webkitfullscreenchange',upd)})();
+$('camVirt')?.addEventListener('click',()=>{if(H.on)hStop();const u=new URL(location.href);u.search='?saida';window.open(u.toString(),'maoSaida','width=1280,height=720')});
 // ---------- modo celular / tablet ----------
 (function mobInit(){if(!MOB)return;const B=document.body;B.classList.add('mob');
   try{setMode('hand')}catch(e){}
@@ -3162,7 +3168,7 @@ window.__ohs={H,S,L,V,parseBVH,takeFromBVH,analyzeTake,fkFrame,run,liveStep,newS
     if(on&&navigator.wakeLock&&!MOBS.wake)navigator.wakeLock.request('screen').then(w=>{MOBS.wake=w;w.addEventListener('release',()=>{MOBS.wake=null})}).catch(()=>{});
     if(!on&&MOBS.wake){MOBS.wake.release().catch(()=>{});MOBS.wake=null}poke()};
   new MutationObserver(sync).observe($('hOn'),{childList:true,characterData:true,subtree:true});
-  $('mOn').addEventListener('click',()=>{$('hMirror').checked=MOBS.facing==='user';$('hOn').click()});
+  $('mOn').addEventListener('click',()=>{if(!SAIDA)$('hMirror').checked=MOBS.facing==='user';$('hOn').click()});
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&H.on&&!MOBS.wake)sync()});
   // preencher a tela (corta as bordas) ou mostrar a imagem inteira
   const setFit=f=>{MOBS.fill=f;B.classList.toggle('fill',f);$('mFit').setAttribute('aria-pressed',f);$('mFit').innerHTML=f?'<b>⤢</b><span>Preencher</span>':'<b>⤡</b><span>Inteira</span>';MS.fill=f;msave()};
@@ -3184,6 +3190,16 @@ window.__ohs={H,S,L,V,parseBVH,takeFromBVH,analyzeTake,fkFrame,run,liveStep,newS
   $('mFull').addEventListener('click',()=>{const el=document.documentElement;if(document.fullscreenElement||document.webkitFullscreenElement){(document.exitFullscreen||document.webkitExitFullscreen).call(document)}else{(el.requestFullscreen||el.webkitRequestFullscreen).call(el)}});
   // opção nos Ajustes: recolher os controles sozinho
   const cfg=$('hp-cfg');if(cfg){const l=document.createElement('label');l.className='chk';l.innerHTML='<input type="checkbox" id="mAuto"> celular: recolher os botões sozinho depois de 4 s';cfg.prepend(l);$('mAuto').checked=MS.auto!==false;$('mAuto').addEventListener('change',()=>{MS.auto=$('mAuto').checked;msave();poke()})}
+  if(SAIDA){B.classList.add('saida');document.title='Mão ao vivo – câmera virtual';
+    // câmera e espelho ficam em Ajustes; a saída não é espelhada (o Meet/Zoom já espelha a sua prévia)
+    const cfg2=$('hp-cfg'),box=document.createElement('div');box.className='grid2';box.style.marginBottom='8px';box.append($('hCam').closest('label'),$('hMirror').closest('label'));cfg2.prepend(box);
+    $('hMirror').checked=MS.mir===true;$('hMirror').addEventListener('change',()=>{MS.mir=$('hMirror').checked;msave()});
+    $('hCam').addEventListener('change',()=>{MS.cam=$('hCam').value;msave();if(H.on){hStop();setTimeout(()=>$('hOn').click(),250)}});
+    document.addEventListener('mousemove',()=>{if(!B.classList.contains('msheet'))poke()});
+    (async()=>{await hListCams();const sel=$('hCam'),opts=[...sel.options].filter(o=>o.value);
+      if(MS.cam&&opts.some(o=>o.value===MS.cam))sel.value=MS.cam;else{const real=opts.find(o=>!/virtual|obs|snap|manycam|xsplit/i.test(o.textContent));if(real)sel.value=real.value}
+      $('hOn').click()})();
+    $('hMsg').textContent='Câmera virtual: capture esta janela no OBS. Mexa o mouse para ver os controles.';return}
   $('hMsg').textContent='Toque em ▶ Ligar para abrir a câmera.';
 })();
 // botão "Atualizar agora": apaga a cópia guardada do app e baixa a versão mais nova
