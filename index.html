@@ -146,7 +146,10 @@ body.app-hand #ohsTabs,body.app-hand #results{display:none!important}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:9em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:8.5em;margin-inline-start:-9em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
 
 #hFull{position:absolute;top:8px;right:8px;z-index:4;border:0;border-radius:10px;padding:6px 10px;font:700 12px Manrope,system-ui,sans-serif;background:rgba(0,0,0,.55);color:#fff;cursor:pointer;opacity:.75}
-#hFull:hover{opacity:1}
+#hFull:hover,#hLines:hover{opacity:1}
+#hLines{position:absolute;top:8px;right:118px;z-index:4;border:0;border-radius:10px;padding:6px 10px;font:700 12px Manrope,system-ui,sans-serif;background:rgba(0,0,0,.55);color:#fff;cursor:pointer;opacity:.75}
+#hLines[aria-pressed=false]{text-decoration:line-through}
+body.mob #hLines{display:none}
 body.mob #hFull{display:none}
 #hBox:fullscreen{width:100vw;height:100vh;max-height:none;aspect-ratio:auto;border-radius:0;background:#000}
 #hBox:-webkit-full-screen{width:100vw;height:100vh;max-height:none;aspect-ratio:auto;border-radius:0;background:#000}
@@ -175,9 +178,10 @@ body.mob.mhide #mBar,body.mob.msheet #mBar{transform:translate(-50%,160%);opacit
 body.mob #mBar button{border:0;background:none;color:#eef2f6;font:700 10.5px/1.1 Manrope,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:16px;width:62px;height:56px;padding:0}
 body.mob #mBar button b{font-size:21px;line-height:1}
 body.mob #mBar button[aria-pressed=true]{background:rgba(255,255,255,.14)}
+body.mob #mBar #mLines[aria-pressed=false]{opacity:.55}body.mob #mBar #mLines[aria-pressed=false] span{text-decoration:line-through}
 body.mob #mBar #mOn{background:#1d6fe0;color:#fff}
 body.mob #mBar #mOn.on{background:#c23b3b}
-@media (max-width:430px){body.mob #mBar button{width:52px}body.mob #mBar button span{font-size:9.5px}}
+@media (max-width:430px){body.mob #mBar button{width:46px}body.mob #mBar button span{font-size:9.5px}}
 /* aba para trazer os controles de volta */
 body.mob #mTab{display:flex;position:fixed;left:50%;bottom:calc(6px + env(safe-area-inset-bottom));transform:translate(-50%,200%);z-index:7;border:0;width:84px;height:30px;border-radius:999px;background:rgba(12,14,18,.6);color:#fff;font-size:18px;align-items:center;justify-content:center;backdrop-filter:blur(10px);transition:transform .3s}
 body.mob.mhide:not(.msheet) #mTab{transform:translate(-50%,0)}
@@ -364,7 +368,7 @@ body.mob .hp .row{flex-wrap:wrap}
     <span class="msg" id="hMsg" style="margin:0"></span>
   </div>
   <div class="hstage">
-    <div class="cam" id="hBox"><video id="hV" playsinline muted></video><canvas id="hGl" style="display:none;pointer-events:none"></canvas><canvas id="hCv"></canvas><div id="h3dBox" class="h3d hide"><canvas id="h3dCv"></canvas></div><span class="tag" id="hInfo">câmera desligada</span><button type="button" id="hFull" title="Tela cheia (ou clique duas vezes no vídeo). Esc para sair.">⛶ Tela cheia</button></div>
+    <div class="cam" id="hBox"><video id="hV" playsinline muted></video><canvas id="hGl" style="display:none;pointer-events:none"></canvas><canvas id="hCv"></canvas><div id="h3dBox" class="h3d hide"><canvas id="h3dCv"></canvas></div><span class="tag" id="hInfo">câmera desligada</span><button type="button" id="hLines" title="Mostrar/esconder as linhas do rastreamento (tecla L)">〰 Linhas</button><button type="button" id="hFull" title="Tela cheia (ou clique duas vezes no vídeo). Esc para sair.">⛶ Tela cheia</button></div>
     <div class="hpanel">
       <div id="hHands"></div>
     </div>
@@ -461,6 +465,7 @@ body.mob .hp .row{flex-wrap:wrap}
   </div>
   <div class="hp" id="hp-cfg" hidden>
     <div class="grid2">
+      <label class="chk"><input type="checkbox" id="cTrack" checked> mostrar as linhas do rastreamento (desmarque para fazer os gestos só com o vídeo)</label>
       <label>Estilo do desenho<select id="cStyle"><option value="subtle" selected>Sutil</option><option value="normal">Normal</option><option value="tips">Só pontas dos dedos</option><option value="none">Nenhum (só vídeo)</option></select></label>
       <label>Quantas mãos procurar<select id="cNum"><option value="2" selected>Até 2 (procura a 2ª só de vez em quando)</option><option value="1">Só 1 (mais leve e estável)</option></select></label>
       <label>Mão rastreada<select id="cHand"><option value="both" selected>As duas</option><option value="direita">Só a direita</option><option value="esquerda">Só a esquerda</option></select></label>
@@ -496,7 +501,7 @@ body.mob .hp .row{flex-wrap:wrap}
 </section>
 
 
-<nav id="mBar" aria-label="Controles do celular"><button id="mOn" type="button"><b>▶</b><span>Ligar</span></button><button id="mCam" type="button"><b>🔄</b><span>Câmera</span></button><button id="mPanel" type="button" aria-pressed="false"><b>☰</b><span>Painel</span></button><button id="mShot" type="button"><b>📸</b><span>Foto</span></button><button id="mFit" type="button" aria-pressed="true"><b>⤢</b><span>Preencher</span></button><button id="mFull" type="button"><b>⛶</b><span>Tela cheia</span></button><button id="mHide" type="button" title="Recolher os controles"><b>⌄</b><span>Recolher</span></button></nav><button id="mTab" type="button" aria-label="Mostrar os controles">︿</button>
+<nav id="mBar" aria-label="Controles do celular"><button id="mOn" type="button"><b>▶</b><span>Ligar</span></button><button id="mCam" type="button"><b>🔄</b><span>Câmera</span></button><button id="mPanel" type="button" aria-pressed="false"><b>☰</b><span>Painel</span></button><button id="mShot" type="button"><b>📸</b><span>Foto</span></button><button id="mLines" type="button" aria-pressed="true"><b>〰</b><span>Linhas</span></button><button id="mFit" type="button" aria-pressed="true"><b>⤢</b><span>Preencher</span></button><button id="mFull" type="button"><b>⛶</b><span>Tela cheia</span></button><button id="mHide" type="button" title="Recolher os controles"><b>⌄</b><span>Recolher</span></button></nav><button id="mTab" type="button" aria-label="Mostrar os controles">︿</button>
 <section class="card hide" id="input">
   <h2>Arquivo 3D</h2>
   <div class="grid2">
@@ -650,7 +655,7 @@ body.mob .hp .row{flex-wrap:wrap}
 <script>
 // modo celular/tablet: abre direto no app da mão (?mao força; ?pc desliga)
 var MOB=(()=>{const q=new URLSearchParams(location.search);if(q.has('pc'))return false;if(q.has('mao')||q.has('saida'))return true;const touchOnly=matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches,ipad=/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1;return touchOnly||ipad||matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<=1024})();
-var APPV='07/12 22:30';
+var APPV='07/12 22:50';
 var SAIDA=new URLSearchParams(location.search).has('saida');
 var MOBS={facing:'user',wake:null,fill:true};
 // no celular só 2 detectores (1 e 2 mãos) são criados; este invólucro garante tempos sempre crescentes quando o mesmo detector é usado duas vezes no quadro
@@ -2154,7 +2159,7 @@ function hDraw(out){const v=$('hV'),cv=$('hCv'),box=$('hBox');const W=box.client
   try{fxFrame(c,out,hMap())}catch(e){console.warn(e)}
   for(const o of out){const P=o.img.map(X);
     // tamanho dos traços proporcional à mão na tela (punho → base do dedo médio)
-    const sty=$('cStyle').value;if(sty==='none'||$('fxSkin').value!=='none'||r3On())continue;const big=sty==='normal'?1.8:1;
+    const sty=$('cStyle').value;if(sty==='none'||!$('cTrack').checked||$('fxSkin').value!=='none'||r3On())continue;const big=sty==='normal'?1.8:1;
     const hs=Math.hypot(P[9][0]-P[0][0],P[9][1]-P[0][1]),lw=clamp(hs*0.022,0.8,2.2)*big,pr=clamp(hs*0.028,1.2,3.2)*big,fs=Math.round(clamp(hs*0.12,9,13));
     const col=$('cColor').value,rgb=[1,3,5].map(i=>parseInt(col.slice(i,i+2),16));c.lineCap='round';c.lineWidth=lw;c.strokeStyle=`rgba(${rgb},.6)`;if(sty!=='tips')for(const[a,b]of HB){c.beginPath();c.moveTo(...P[a]);c.lineTo(...P[b]);c.stroke()}
     // articulações coloridas pela flexão (verde = esticado, laranja = dobrado)
@@ -2195,7 +2200,7 @@ async function hRecStop(){const rows=H.rec;H.rec=null;$('hRec').textContent='Gra
 
 /* ---------- mão: zoom automático, gestos, jogos e ajustes ---------- */
 const HCFG=(()=>{try{return JSON.parse(localStorage.getItem('ohsHandCfg'))||{}}catch(e){return{}}})();
-for(const id of['cGoogle','cFace','cNum','cStyle','cHand','cColor','cTol','cZoom','cAngles','cPinch','cDist','cSound','cGestLbl','cGestSnd']){const el=$(id);if(HCFG[id]!==undefined){if(el.type==='checkbox')el.checked=HCFG[id];else el.value=HCFG[id]}
+for(const id of['cGoogle','cFace','cNum','cStyle','cHand','cColor','cTol','cZoom','cAngles','cPinch','cDist','cSound','cGestLbl','cGestSnd','cTrack']){const el=$(id);if(HCFG[id]!==undefined){if(el.type==='checkbox')el.checked=HCFG[id];else el.value=HCFG[id]}
   el.addEventListener('change',()=>{HCFG[id]=el.type==='checkbox'?el.checked:el.value;try{localStorage.setItem('ohsHandCfg',JSON.stringify(HCFG))}catch(e){}})}
 document.querySelectorAll('.htabs button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.htabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));document.querySelectorAll('.hp').forEach(p=>p.hidden=p.id!=='hp-'+b.dataset.hp)}));
 // zoom: recorta a região das mãos do quadro em alta resolução e entrega ao detector
@@ -2402,10 +2407,14 @@ function palmPoly(c,P){c.beginPath();[0,1,5,9,13,17].forEach((i,k)=>k?c.lineTo(P
 // chama na palma: uma labareda viva nascendo do centro da palma (sobe sempre para cima, como fogo de verdade);
 // cresce com a mão aberta, diminui ao fechar e apaga em fumaça com o punho
 const FLM={t:-1,i:0,s:[]};
-function drawPalmFlame(c,P,hs,t,dt){if(FLM.t!==t){FLM.t=t;FLM.i=0}const k=FLM.i++,st=FLM.s[k]||(FLM.s[k]={o:0.6,x:P[9][0],y:P[9][1]});
+function drawPalmFlame(c,P,hs,t,dt,ho,map){if(FLM.t!==t){FLM.t=t;FLM.i=0}const k=ho?ho.nm:FLM.i++,st=FLM.s[k]||(FLM.s[k]={o:0.6,x:P[9][0],y:P[9][1],hs:hs});
+  // tamanho real da mão em 3D (não encolhe quando a mão gira e a palma aparece de lado)
+  if(ho&&map&&ho.img){const q=i=>{const d=map(ho.img[i]);return[d[0],d[1],(ho.img[i].z||0)*map.W]},a=q(0),b=q(9),h3=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]);if(h3>0)hs=clamp(h3,hs,hs*3)}
+  st.hs+=(hs-st.hs)*Math.min(1,dt*6);hs=st.hs;
   const cx=(P[0][0]*0.5+P[5][0]+P[9][0]*1.2+P[13][0]+P[17][0])/4.7,cy=(P[0][1]*0.5+P[5][1]+P[9][1]*1.2+P[13][1]+P[17][1])/4.7;
-  let d=0;for(const i of[8,12,16,20])d+=Math.hypot(P[i][0]-cx,P[i][1]-cy);d/=4*hs;
-  const open=clamp((d-0.6)/0.7,0,1),a=Math.min(1,dt*8);st.o+=(open-st.o)*a;
+  // abertura pelos dedos esticados/dobrados (reconhecimento em 3D, vale com a mão girada)
+  let open;try{const fs=fingerState(ho.m,ho),nF=Object.values(fs.F).filter(Boolean).length+(fs.thumbExt?1:0),nC=Object.values(fs.C).filter(Boolean).length;open=nC>=3?0:clamp((nF-1)/3,0.15,1)}catch(e){let d=0;for(const i of[8,12,16,20])d+=Math.hypot(P[i][0]-cx,P[i][1]-cy);d/=4*hs;open=clamp((d-0.6)/0.7,0,1)}
+  const _o=open,a=Math.min(1,dt*8);st.o+=(open-st.o)*a;
   // a base acompanha a palma com leve atraso (a chama "arrasta" ao mexer a mão)
   const vx=(cx-st.x)/Math.max(dt,1/120);st.x+=(cx-st.x)*Math.min(1,dt*30);st.y+=(cy-st.y)*Math.min(1,dt*30);
   const o=st.o,H=hs*(0.4+1.9*o),W=hs*(0.2+0.38*o),lean=clamp(-vx/(hs*12),-0.6,0.6);
@@ -2436,8 +2445,8 @@ function drawPalmFlame(c,P,hs,t,dt){if(FLM.t!==t){FLM.t=t;FLM.i=0}const k=FLM.i+
     if(Math.random()<0.12*o)spawn(cx+(Math.random()-.5)*W*0.5,cy-H*0.95,(Math.random()-.5)*hs*0.2,-hs*0.9,1.4,'rgba(70,60,55,.5)',W*0.5,'smoke',-hs*0.2);
   }else if(Math.random()<0.35)spawn(cx+(Math.random()-.5)*hs*0.2,cy-hs*0.1,(Math.random()-.5)*hs*0.2,-hs*0.7,1.6,'rgba(90,85,80,.45)',hs*0.12,'smoke',-hs*0.15); // punho: só fumaça
   c.restore()}
-function drawSkin(c,P,hs,skin,t,dt){const lw=hs*0.2;c.save();c.lineCap='round';c.lineJoin='round';
-  if(skin==='fogo'){drawPalmFlame(c,P,hs,t,dt)}
+function drawSkin(c,P,hs,skin,t,dt,o,map){const lw=hs*0.2;c.save();c.lineCap='round';c.lineJoin='round';
+  if(skin==='fogo'){drawPalmFlame(c,P,hs,t,dt,o,map)}
   else if(skin==='gelo'){c.strokeStyle='rgba(180,235,255,.55)';c.lineWidth=lw*1.3;c.shadowColor='#9be7ff';c.shadowBlur=20;handPath(c,P);c.strokeStyle='rgba(255,255,255,.9)';c.lineWidth=lw*0.35;c.shadowBlur=0;handPath(c,P);palmPoly(c,P);c.fillStyle='rgba(170,230,255,.35)';c.fill();
     c.fillStyle='rgba(230,250,255,.95)';for(const i of[4,8,12,16,20]){const a=P[i],b=P[i-1],dx=a[0]-b[0],dy=a[1]-b[1],L=Math.hypot(dx,dy)||1;c.beginPath();c.moveTo(a[0]+dx/L*lw*1.6,a[1]+dy/L*lw*1.6);c.lineTo(a[0]-dy/L*lw*0.5,a[1]+dx/L*lw*0.5);c.lineTo(a[0]+dy/L*lw*0.5,a[1]-dx/L*lw*0.5);c.fill()}
     c.save();palmPoly(c,P);for(const ch of FCH)for(let k=1;k<ch.length;k++){const a=P[ch[k-1]],b=P[ch[k]],dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1,nx=-dy/L*lw*0.6,ny=dx/L*lw*0.6;c.moveTo(a[0]+nx,a[1]+ny);c.lineTo(b[0]+nx,b[1]+ny);c.lineTo(b[0]-nx,b[1]-ny);c.lineTo(a[0]-nx,a[1]-ny);c.closePath()}c.clip();
@@ -2508,7 +2517,7 @@ function fxFrame(c,out,map){const t=performance.now()/1000,dt=FX.lastT?Math.min(
   const van=fxEl('fxVan').checked;if(van){fxSegReady();if(FX.seg)fxSegStep(performance.now())}
   if(van||FX.vis>0)fxVanishDraw(c,map,t);
   FX._filmed=false;zoomStep(out,map);let r3=false;try{r3=r3Frame(out,map)}catch(e){console.warn(e)}const skin=r3?'none':fxEl('fxSkin').value;if(skin==='raiox'&&fxEl('fxFilm').checked&&!out.length){FX._filmed=true;c.fillStyle='rgba(4,6,9,.93)';c.fillRect(map.ox,map.oy,map.W,map.H)}$('fxXrayOpt').classList.toggle('hide',skin!=='raiox');if(skin!=='none')for(const o of out){const P=o.img.map(q=>map(q)),hs=Math.hypot(P[9][0]-P[0][0],P[9][1]-P[0][1])||40;
-    if(skin==='raiox')drawXrayReal(c,P,hs,{muscle:fxEl('fxMus').checked,names:fxEl('fxNames').checked,film:fxEl('fxFilm').checked},map);else if(['holo','ouro','pixel','eletrica','fumaca'].includes(skin))drawSkin2(c,P,hs,skin,t);else if(['anatomia','cromo','escamas'].includes(skin)||skin.startsWith('g_'))drawSkin3(c,P,hs,skin,t);else drawSkin(c,P,hs,skin,t,dt)}
+    if(skin==='raiox')drawXrayReal(c,P,hs,{muscle:fxEl('fxMus').checked,names:fxEl('fxNames').checked,film:fxEl('fxFilm').checked},map);else if(['holo','ouro','pixel','eletrica','fumaca'].includes(skin))drawSkin2(c,P,hs,skin,t);else if(['anatomia','cromo','escamas'].includes(skin)||skin.startsWith('g_'))drawSkin3(c,P,hs,skin,t);else drawSkin(c,P,hs,skin,t,dt,o,map)}
   zoomHud(c);if(skin==='raiox')xrayFilmFinish(c,map);fxPowers(c,out,map,t,dt);fxPowers2(c,out,map,t,dt);draw3DHand(out);fxStepParts(dt);fxDrawParts(c)}
 
 /* ---------- mão 3D realista: modelo "generic-hand" do WebXR Input Profiles (licença MIT, Meta/W3C)
@@ -3194,6 +3203,12 @@ window.__ohs={H,S,L,V,parseBVH,takeFromBVH,analyzeTake,fkFrame,run,liveStep,newS
   $('hFull').addEventListener('click',e=>{e.stopPropagation();tog()});box.addEventListener('dblclick',()=>{if(!MOB)tog()});
   const upd=()=>{$('hFull').textContent=fsEl()===box?'✕ Sair da tela cheia':'⛶ Tela cheia'};document.addEventListener('fullscreenchange',upd);document.addEventListener('webkitfullscreenchange',upd)})();
 $('camVirt')?.addEventListener('click',()=>{if(H.on)hStop();const u=new URL(location.href);u.search='?saida';window.open(u.toString(),'maoSaida','width=1280,height=720')});
+// linhas do rastreamento: liga/desliga (botão no vídeo, barra do celular, tecla L)
+function trackSet(v){const el=$('cTrack');el.checked=v;el.dispatchEvent(new Event('change'));for(const id of['hLines','mLines']){const b=$(id);if(b)b.setAttribute('aria-pressed',v)}$('hMsg').textContent=v?'Linhas do rastreamento visíveis':'Linhas do rastreamento escondidas'}
+$('hLines').addEventListener('click',e=>{e.stopPropagation();trackSet(!$('cTrack').checked)});$('mLines').addEventListener('click',e=>{e.stopPropagation();trackSet(!$('cTrack').checked)});
+$('cTrack').addEventListener('change',()=>{for(const id of['hLines','mLines'])$(id)?.setAttribute('aria-pressed',$('cTrack').checked)});
+for(const id of['hLines','mLines'])$(id).setAttribute('aria-pressed',$('cTrack').checked);
+document.addEventListener('keydown',e=>{if((e.key==='l'||e.key==='L')&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName||'')&&!document.getElementById('handSec')?.classList.contains('hide'))trackSet(!$('cTrack').checked)});
 // ---------- modo celular / tablet ----------
 (function mobInit(){if(!MOB)return;const B=document.body;B.classList.add('mob');
   try{setMode('hand')}catch(e){}
