@@ -391,7 +391,11 @@ body.mob .hp .row{flex-wrap:wrap}
   <div class="hp" id="hp-fx" hidden>
     <div class="grid2">
       <label>Mão animada<select id="fxSkin"><option value="none">nenhuma (mão normal)</option><option value="fogo">🔥 Chama na palma</option><option value="gelo">❄️ Mão de gelo</option><option value="lava">🌋 Mão de pedra e lava</option><option value="robo">🤖 Mão robótica</option><option value="esqueleto">💀 Raio-X (ossos)</option><option value="neon">⚡ Neon arco-íris</option><option value="cristal">💎 Mão de cristal</option><option value="energia">🔵 Luva de energia</option><option value="raiox">🩻 Raio-X anatômico (27 ossos)</option><option value="anatomia">🫀 Anatomia realista (músculos, tendões e ossos)</option><option value="cromo">🪞 Metal cromado líquido</option><option value="escamas">🦎 Escamas de réptil</option><option value="holo">🛰️ Holograma</option><option value="ouro">🥇 Mão de ouro</option><option value="pixel">👾 Pixel 8-bit</option><option value="eletrica">⚡ Elétrica</option><option value="fumaca">💨 Fumaça</option></select></label>
-      <div class="full" style="grid-column:1/-1;margin-bottom:6px"><button type="button" id="camVirt">📡 Usar no Meet / Zoom (janela para câmera virtual)</button> <small class="hint">Abre uma janela só com o vídeo e os efeitos. No OBS Studio: Captura de janela → esta janela → Iniciar câmera virtual. No Meet/Zoom escolha a câmera "OBS Virtual Camera". No PC use o atalho <b>CAMERA_VIRTUAL.cmd</b> (a janela não fica lenta atrás de outras).</small></div>
+      <div class="full" id="vcBox" style="grid-column:1/-1;margin-bottom:8px;padding:10px;border:1px solid var(--line);border-radius:12px">
+        <b>📡 Usar no Meet / Zoom / Teams</b>
+        <div class="row" style="align-items:center;gap:10px;margin-top:6px"><button type="button" id="vcGo">Ligar câmera virtual</button><button type="button" id="camVirt">Abrir janela só com o vídeo</button><span class="hint" id="vcMsg"></span></div>
+        <small class="hint" id="vcHelp">No PC: instale uma vez o <b>INSTALAR_CAMERA_VIRTUAL.cmd</b>, clique em <b>Ligar câmera virtual</b> e, no Meet/Zoom, escolha a câmera <b>"Mao ao vivo"</b>. Não precisa de OBS.</small>
+      </div>
       <div><b>Mão 3D realista</b> <small class="hint">modelo 3D articulado (25 ossos) que segue sua mão, com luz e reflexos reais</small>
         <label>Material / luva<select id="fx3dSkin"><option value="none">desligada</option><option value="pele">🖐️ Pele humana</option><option value="latex">🧪 Luva cirúrgica (nitrílica)</option><option value="couro">🏍️ Luva de couro (moto)</option><option value="la">🧶 Luva de lã</option><option value="goleiro">🧤 Luva de goleiro</option><option value="boxe">🥊 Luva de boxe</option><option value="ouro">🥇 Ouro polido</option><option value="cromo">🪞 Cromo espelhado</option><option value="titanio">🤖 Titânio escovado (robô)</option><option value="marmore">🗿 Estátua de mármore</option></select></label>
         <div class="row" style="gap:8px;align-items:center;margin-top:4px"><button id="fx3dPrev" type="button">👁 Prévia sem câmera</button><label class="chk" style="margin:0"><input type="checkbox" id="fx3dFlip"> inverter lado do modelo</label></div>
@@ -656,7 +660,7 @@ body.mob .hp .row{flex-wrap:wrap}
 <script>
 // modo celular/tablet: abre direto no app da mão (?mao força; ?pc desliga)
 var MOB=(()=>{const q=new URLSearchParams(location.search);if(q.has('pc'))return false;if(q.has('mao')||q.has('saida'))return true;const touchOnly=matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches,ipad=/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1;return touchOnly||ipad||matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<=1024})();
-var APPV='08/12 12:10';
+var APPV='08/12 18:00';
 var SAIDA=new URLSearchParams(location.search).has('saida');
 var MOBS={facing:'user',wake:null,fill:true};
 // no celular só 2 detectores (1 e 2 mãos) são criados; este invólucro garante tempos sempre crescentes quando o mesmo detector é usado duas vezes no quadro
@@ -3268,6 +3272,28 @@ $('hLines').addEventListener('click',e=>{e.stopPropagation();trackSet(!$('cTrack
 $('cTrack').addEventListener('change',()=>{for(const id of['hLines','mLines'])$(id)?.setAttribute('aria-pressed',$('cTrack').checked)});
 for(const id of['hLines','mLines'])$(id).setAttribute('aria-pressed',$('cTrack').checked);
 document.addEventListener('keydown',e=>{if((e.key==='l'||e.key==='L')&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName||'')&&!document.getElementById('handSec')?.classList.contains('hide'))trackSet(!$('cTrack').checked)});
+// câmera virtual sem OBS: compõe vídeo + efeitos e envia ao servidor do PC, que entrega ao driver "Mao ao vivo"
+const VC={on:false,busy:false,last:0,cv:null,ok:null,emUso:false,errs:0};
+function vcCompose(OW,OH){const v=$('hV'),box=$('hBox');if(!v.videoWidth)return null;const W=box.clientWidth,Hh=box.clientHeight;if(!W||!Hh)return null;
+  if(!VC.cv){VC.cv=document.createElement('canvas');VC.cx=VC.cv.getContext('2d',{willReadFrequently:true})}const C=VC.cv,c=VC.cx;if(C.width!==OW||C.height!==OH){C.width=OW;C.height=OH}
+  c.setTransform(1,0,0,1,0,0);c.fillStyle='#000';c.fillRect(0,0,OW,OH);
+  // a caixa do vídeo encaixada em 16:9 (tarjas se a janela tiver outro formato), de cabeça para baixo (o driver lê de baixo para cima)
+  const k=Math.min(OW/W,OH/Hh),dw=W*k,dh=Hh*k,ox=(OW-dw)/2,oy=(OH-dh)/2;c.translate(0,OH);c.scale(1,-1);c.translate(ox,oy);c.scale(k,k);
+  const m=hMap();c.save();if($('hMirror').checked){c.translate(W,0);c.scale(-1,1);c.drawImage(v,W-m.ox-m.W,m.oy,m.W,m.H)}else c.drawImage(v,m.ox,m.oy,m.W,m.H);c.restore();
+  for(const id of['hGl','hCv']){const el=$(id);if(el&&el.style.display!=='none'&&el.width)c.drawImage(el,0,0,W,Hh)}
+  return c.getImageData(0,0,OW,OH).data}
+function vcLoop(){if(!VC.on)return;requestAnimationFrame(vcLoop);const now=performance.now();if(VC.busy||now-VC.last<1000/30)return;VC.last=now;
+  const px=vcCompose(1280,720);if(!px)return;VC.busy=true;
+  fetch('/api/vcam/frame?w=1280&h=720',{method:'POST',body:px,headers:{'Content-Type':'application/octet-stream'}}).then(r=>r.json()).then(j=>{VC.errs=0;if(j.emUso!==VC.emUso){VC.emUso=j.emUso;vcStatus()}}).catch(()=>{if(++VC.errs>20){vcSet(false);$('vcMsg').textContent='O servidor do PC parou. Abra pelo ABRIR_APP.cmd ou CAMERA_VIRTUAL.cmd.'}}).finally(()=>{VC.busy=false})}
+function vcStatus(){if(!VC.on){$('vcMsg').textContent='';return}$('vcMsg').textContent=VC.emUso?'🟢 No ar: um app está usando a câmera "Mao ao vivo".':'🟡 Ligada. Escolha a câmera "Mao ao vivo" no Meet/Zoom.'}
+async function vcSet(on){if(on){let st=null;try{st=await (await fetch('/api/vcam',{cache:'no-store'})).json()}catch(e){}
+    if(!st){$('vcMsg').textContent='Funciona só no PC, com o app aberto pelo ABRIR_APP.cmd ou CAMERA_VIRTUAL.cmd.';return}
+    if(!st.windows){$('vcMsg').textContent='A câmera virtual só funciona no Windows.';return}
+    if(!st.driver){$('vcMsg').textContent='Falta instalar o driver: rode INSTALAR_CAMERA_VIRTUAL.cmd uma vez.';return}
+    if(!H.on){$('hOn').click()}}
+  VC.on=on;$('vcGo').textContent=on?'Desligar câmera virtual':'Ligar câmera virtual';$('vcGo').classList.toggle('on',on);vcStatus();if(on)vcLoop()}
+$('vcGo').addEventListener('click',()=>vcSet(!VC.on));
+if(location.protocol!=='http:'||!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)){$('vcGo').style.display='none';$('vcHelp').innerHTML='A câmera virtual funciona no app do PC (C:\\WallballCV → <b>CAMERA_VIRTUAL.cmd</b>). Não precisa de OBS.'}
 // ---------- modo celular / tablet ----------
 (function mobInit(){if(!MOB)return;const B=document.body;B.classList.add('mob');
   try{setMode('hand')}catch(e){}
@@ -3333,8 +3359,8 @@ document.addEventListener('keydown',e=>{if((e.key==='l'||e.key==='L')&&!/INPUT|S
     document.addEventListener('mousemove',()=>{if(!B.classList.contains('msheet'))poke()});
     (async()=>{await hListCams();const sel=$('hCam'),opts=[...sel.options].filter(o=>o.value);
       if(MS.cam&&opts.some(o=>o.value===MS.cam))sel.value=MS.cam;else{const real=opts.find(o=>!/virtual|obs|snap|manycam|xsplit/i.test(o.textContent));if(real)sel.value=real.value}
-      $('hOn').click()})();
-    $('hMsg').textContent='Câmera virtual: capture esta janela no OBS. Mexa o mouse para ver os controles.';return}
+      $('hOn').click();setTimeout(()=>{if(location.protocol==='http:')vcSet(true)},1500)})();
+    $('hMsg').textContent='Câmera virtual "Mao ao vivo": escolha essa câmera no Meet/Zoom. Mexa o mouse para ver os controles.';return}
   $('hMsg').textContent='Toque em ▶ Ligar para abrir a câmera.';
 })();
 // botão "Atualizar agora": apaga a cópia guardada do app e baixa a versão mais nova
