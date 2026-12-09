@@ -398,6 +398,7 @@ body.mob .hp .row{flex-wrap:wrap}
         <small class="hint" id="vcHelp">No PC: instale uma vez o <b>INSTALAR_CAMERA_VIRTUAL.cmd</b>, clique em <b>Ligar câmera virtual</b> e, no Meet/Zoom, escolha a câmera <b>"Mao ao vivo"</b>. Não precisa de OBS.</small>
       </div>
       <div><b>Mão 3D realista</b> <small class="hint">modelo 3D articulado (25 ossos) que segue sua mão, com luz e reflexos reais</small>
+        <label>Modelo 3D<select id="fx3dModel"><option value="cc0">Realista com antebraço (CC0)</option><option value="webxr">Simples (WebXR)</option></select></label>
         <label>Material / luva<select id="fx3dSkin"><option value="none">desligada</option><option value="pele">🖐️ Pele humana</option><option value="latex">🧪 Luva cirúrgica (nitrílica)</option><option value="couro">🏍️ Luva de couro (moto)</option><option value="la">🧶 Luva de lã</option><option value="goleiro">🧤 Luva de goleiro</option><option value="boxe">🥊 Luva de boxe</option><option value="ouro">🥇 Ouro polido</option><option value="cromo">🪞 Cromo espelhado</option><option value="titanio">🤖 Titânio escovado (robô)</option><option value="marmore">🗿 Estátua de mármore</option></select></label>
         <div class="row" style="gap:8px;align-items:center;margin-top:4px"><button id="fx3dPrev" type="button">👁 Prévia sem câmera</button><label class="chk" style="margin:0"><input type="checkbox" id="fx3dFlip"> inverter lado do modelo</label></div>
         <label>Espessura da mão 3D (− mais fina, + mais grossa) <input type="range" id="fx3dThick" min="-2" max="3" step="0.1" value="0"></label>
@@ -664,7 +665,7 @@ body.mob .hp .row{flex-wrap:wrap}
 <script>
 // modo celular/tablet: abre direto no app da mão (?mao força; ?pc desliga)
 var MOB=(()=>{const q=new URLSearchParams(location.search);if(q.has('pc'))return false;if(q.has('mao')||q.has('saida'))return true;const touchOnly=matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches,ipad=/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1;return touchOnly||ipad||matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<=1024})();
-var APPV='08/12 23:15';
+var APPV='08/12 23:40';
 var SAIDA=new URLSearchParams(location.search).has('saida');
 var MOBS={facing:'user',wake:null,fill:true};
 // no celular só 2 detectores (1 e 2 mãos) são criados; este invólucro garante tempos sempre crescentes quando o mesmo detector é usado duas vezes no quadro
@@ -2395,6 +2396,7 @@ const FXOFF=['fxOrb','fxLaser','fxFlame','fxStars','fxSpark','fxTrail','fxMag','
 function fxAllOff(notify){for(const id of FXOFF){const el=fxEl(id);if(el)el.checked=false}fxEl('fxSkin').value='none';const k=fxEl('fx3dSkin');if(k&&k.value!=='none'){k.value='none';if(notify)k.dispatchEvent(new Event('change'))}if(typeof FX!=='undefined'){FX.mode=0;if(FX.portals)FX.portals.length=0}
   if(notify){fxEl('fxSkin').dispatchEvent(new Event('change'));fxSave()}}
 fxInit();
+fxEl('fx3dModel').value=FXCFG.fx3dModel||'cc0';fxEl('fx3dModel').addEventListener('change',()=>{FXCFG.fx3dModel=fxEl('fx3dModel').value;try{localStorage.setItem('ohsFx',JSON.stringify(FXCFG))}catch(e){}$('fx3dMsg').textContent='Trocando o modelo… recarregando a página.';setTimeout(()=>location.reload(),400)});
 $('fxOffAll').addEventListener('click',()=>{fxAllOff(true);$('hMsg').textContent='Todos os efeitos desligados.'});
 fxEl('fx3dSkin').addEventListener('change',()=>{if(fxEl('fx3dSkin').value!=='none'){r3Init();if(!H.on){R3.prev=true;$('fx3dPrev').textContent='⏹ Parar prévia'}}else{R3.prev=false;$('fx3dPrev').textContent='👁 Prévia sem câmera';$('hGl').style.display='none'}});
 $('fx3dPrev').addEventListener('click',()=>{R3.prev=!R3.prev;$('fx3dPrev').textContent=R3.prev?'⏹ Parar prévia':'👁 Prévia sem câmera';if(R3.prev){if(fxEl('fx3dSkin').value==='none'){fxEl('fx3dSkin').value='pele';fxSave()}r3Init()}else if(!H.on)$('hGl').style.display='none'});
@@ -2621,6 +2623,8 @@ function r3Init(){if(R3.p)return R3.p;R3.st=1;r3Msg('carregando o modelo 3D…')
     const key=new T.DirectionalLight(0xfff4e8,2.2);key.position.set(-0.5,0.9,1);sc.add(key);const rim=new T.DirectionalLight(0xbcd7ff,1.1);rim.position.set(0.8,-0.2,-0.6);sc.add(rim);sc.add(new T.HemisphereLight(0xffffff,0x3a3028,0.5));
     R3.cam=new T.OrthographicCamera(0,1,0,-1,-20000,20000);
     const ld=new GLTFLoader();let base=null,gl={};
+    // modelo realista (CC0): uma mão direita com antebraço, carregada duas vezes (uma por mão); a esquerda é desenhada espelhada
+    if((FXCFG.fx3dModel||'cc0')==='cc0'){R3.cc0=true;for(const u of['modelos/the-hand/hand.glb','https://cdn.jsdelivr.net/gh/PabloMesquida/the-hand@main/static/hand.glb']){try{const a=await ld.loadAsync(u),b=await ld.loadAsync(u);R3.inst=[r3PrepCC0(a.scene),r3PrepCC0(b.scene)];for(const m of R3.inst)sc.add(m.root);R3.camM=new T.OrthographicCamera(1,0,0,-1,-20000,20000);R3.base=u;R3.st=2;r3Msg('');return}catch(e){console.warn('modelo 3D CC0:',u,e)}}R3.cc0=false}
     for(const u of R3URLS){try{gl.right=await ld.loadAsync(u+'right.glb');gl.left=await ld.loadAsync(u+'left.glb');base=u;break}catch(e){console.warn('modelo 3D:',u,e)}}
     if(!base)throw new Error('não consegui baixar o modelo da mão (verifique a internet)');
     for(const side of['right','left']){const m=r3Prep(gl[side].scene);sc.add(m.root);R3.models[side]=m}
@@ -2650,23 +2654,40 @@ function r3Prep(root){const T=R3.T;root.updateMatrixWorld(true);const mesh=root.
   const rl=P.map((p,j)=>R3CH[j]>=0?p.distanceTo(P[R3CH[j]]):0);
   mesh.castShadow=false;root.visible=false;
   return{root,mesh,bones,rq,rs,ratio,off,len,info,L,palm:n,rl,chir:r3Chir(L),mat:{}}}
+// modelo CC0 (the-hand): ossos hand, thumb_01..03, {index,middle,ring,pinky}_01..03, forearm → mesmos 25 lugares do formato WebXR
+const CC0N={0:'hand',1:'thumb_01',2:'thumb_02',3:'thumb_03',6:'index_01',7:'index_02',8:'index_03',11:'middle_01',12:'middle_02',13:'middle_03',16:'ring_01',17:'ring_02',18:'ring_03',21:'pinky_01',22:'pinky_02',23:'pinky_03'};
+function r3PrepCC0(root){const T=R3.T;root.updateMatrixWorld(true);const mesh=root.getObjectByProperty('type','SkinnedMesh');if(!mesh)throw new Error('modelo sem malha articulada');mesh.frustumCulled=false;
+  const bones=XRJ.map((n,j)=>CC0N[j]?root.getObjectByName(CC0N[j]):null);if(Object.keys(CC0N).some(j=>!bones[j]))throw new Error('ossos do modelo CC0 não encontrados');
+  const Y=new T.Vector3(0,1,0),rp=new Array(25),rq=new Array(25),rs=new Array(25).fill(1);
+  bones.forEach((b,j)=>{if(b){rp[j]=b.getWorldPosition(new T.Vector3());rq[j]=b.getWorldQuaternion(new T.Quaternion());rs[j]=b.getWorldScale(new T.Vector3()).x}});
+  for(const j of[4,9,14,19,24]){const d=Y.clone().applyQuaternion(rq[j-1]),l=rp[j-1].distanceTo(rp[j-2]||rp[0])*0.8;rp[j]=rp[j-1].clone().addScaledVector(d,l);rq[j]=rq[j-1].clone()}
+  for(const j of[5,10,15,20]){rp[j]=rp[0].clone().lerp(rp[j+1],0.4);rq[j]=rq[0].clone()}
+  const ratio=[0.4,0.4,0.4,0.4],L=[rp[0],rp[1],rp[2],rp[3],rp[4]];for(let f=0;f<4;f++){const j=5+5*f;L.push(rp[j+1],rp[j+2],rp[j+3],rp[j+4])}
+  const P=r3Pos25(L,ratio),F=r3Frames(P),off=F.map((q,j)=>q.clone().invert().multiply(rq[j]));
+  let n=new T.Vector3().subVectors(P[6],P[0]).cross(new T.Vector3().subVectors(P[21],P[0])).normalize(),curl=0;for(let f=0;f<4;f++){const j=5+5*f;curl+=new T.Vector3().subVectors(P[j+4],P[j+1]).dot(n)}curl+=new T.Vector3().subVectors(P[4],P[1]).dot(n)*0.5;if(curl<0)n.negate();
+  const mInv=mesh.matrixWorld.clone().invert(),wl=rp[0].clone().applyMatrix4(mInv),ml=rp[11].clone().applyMatrix4(mInv),len=rp[0].distanceTo(rp[11]),unit=wl.distanceTo(ml)/len;
+  const info={palmN:n.clone().transformDirection(mInv),axis:new T.Vector3().subVectors(ml,wl).normalize(),wristL:wl,unit,cut:len*unit*0.55};
+  const rl=P.map((p,j)=>R3CH[j]>=0?p.distanceTo(P[R3CH[j]]):0);
+  // antebraço: segue a mão, com o mesmo afastamento do punho que tem em repouso
+  const fb=root.getObjectByName('forearm');let fa=null;if(fb){const rqF=fb.getWorldQuaternion(new T.Quaternion()),rpF=fb.getWorldPosition(new T.Vector3());fa={b:fb,off:F[0].clone().invert().multiply(rqF),v:rpF.clone().sub(rp[0]).applyQuaternion(F[0].clone().invert()),rs:fb.getWorldScale(new T.Vector3()).x}}
+  root.visible=false;return{root,mesh,bones,rq,rs,ratio,off,len,info,L,palm:n,rl,chir:r3Chir(L),mat:{},fa,cc0:true}}
 // "quiralidade" pela forma: base do polegar e pontas dos dedos ficam do lado da palma, o meio dos nós dos dedos fica para o dorso
 function r3Chir(L){const T=R3.T,n=new T.Vector3().subVectors(L[5],L[0]).cross(new T.Vector3().subVectors(L[17],L[0])).normalize(),pl=L[0].distanceTo(L[9])||1,d=(a,b,w)=>new T.Vector3().subVectors(L[a],L[b]).dot(n)*w;
   return(d(2,0,1)+d(3,0,0.6)+d(4,0,0.4)-d(9,0,0.6)-d(13,0,0.3)+d(8,5,0.5)+d(12,9,0.5)+d(16,13,0.5)+d(20,17,0.5))/pl}
 function r3Mat(md,key){if(md.mat[key])return md.mat[key];const T=R3.T,pr=R3MAT[key],I=md.info;
-  const m=new T.MeshPhysicalMaterial({color:pr.c,roughness:pr.r,metalness:pr.m||0,clearcoat:pr.cc||0,clearcoatRoughness:pr.ccr??0.3,sheen:pr.sh||0,sheenColor:new T.Color(pr.shc||'#ffffff'),sheenRoughness:pr.shr??0.6,envMapIntensity:pr.env??1,transparent:!!pr.op,opacity:pr.op||1});
+  const m=new T.MeshPhysicalMaterial({side:T.DoubleSide,color:pr.c,roughness:pr.r,metalness:pr.m||0,clearcoat:pr.cc||0,clearcoatRoughness:pr.ccr??0.3,sheen:pr.sh||0,sheenColor:new T.Color(pr.shc||'#ffffff'),sheenRoughness:pr.shr??0.6,envMapIntensity:pr.env??1,transparent:!!pr.op,opacity:pr.op||1});
   const U={uInfl:{value:0},uPalmN:{value:I.palmN},uAxis:{value:I.axis},uWrist:{value:I.wristL},uTwo:{value:pr.c2?1:0},uCol2:{value:new T.Color(pr.c2||'#000000')},uRough2:{value:pr.r2??pr.r},
-    uCuff:{value:pr.cuff?1:0},uCuffCol:{value:new T.Color(pr.cuff||'#000000')},uCuffLen:{value:(pr.cuffL||0.03)*I.unit},uBump:{value:pr.bump||0},uFreq:{value:(pr.freq||100)/I.unit},uRobo:{value:pr.robo?1:0},uSeamCol:{value:new T.Color(pr.robo||'#000000')},uGlow:{value:pr.glow||0},uRing:{value:(pr.rings?1:0)},uRingF:{value:55/I.unit},uTime:{value:0},uPC:{value:I.wristL.clone().add(I.axis.clone().multiplyScalar(md.len*I.unit*0.45))},uPR:{value:md.len*I.unit*0.55},uKn:{value:md.len*I.unit*0.93}};
+    uCuff:{value:pr.cuff?1:0},uCuffCol:{value:new T.Color(pr.cuff||'#000000')},uCuffLen:{value:(pr.cuffL||0.03)*I.unit},uBump:{value:pr.bump||0},uFreq:{value:(pr.freq||100)/I.unit},uRobo:{value:pr.robo?1:0},uSeamCol:{value:new T.Color(pr.robo||'#000000')},uGlow:{value:pr.glow||0},uRing:{value:(pr.rings?1:0)},uRingF:{value:55/I.unit},uTime:{value:0},uPC:{value:I.wristL.clone().add(I.axis.clone().multiplyScalar(md.len*I.unit*0.45))},uPR:{value:md.len*I.unit*0.55},uKn:{value:md.len*I.unit*0.93},uCut:{value:I.cut||1e9}};
   m.userData.U=U;m.userData.infl=pr.infl||0;
   m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uInfl;uniform vec3 uPalmN;uniform vec3 uAxis;uniform vec3 uWrist;varying float vPalm;varying float vCuff;varying vec3 vObj;varying float vSeam;')
       .replace('#include <begin_vertex>','#include <begin_vertex>\nvPalm=dot(normalize(normal),uPalmN);vCuff=dot(position-uWrist,uAxis);vObj=position;\n#ifdef USE_SKINNING\nvSeam=max(max(skinWeight.x,skinWeight.y),max(skinWeight.z,skinWeight.w));\n#else\nvSeam=1.0;\n#endif')
       .replace('#include <skinning_vertex>','#include <skinning_vertex>\ntransformed+=normalize(objectNormal)*uInfl*(1.0+0.5*max(0.0,-vPalm));');
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
-uniform float uTwo;uniform vec3 uCol2;uniform float uRough2;uniform float uCuff;uniform vec3 uCuffCol;uniform float uCuffLen;uniform float uBump;uniform float uFreq;uniform float uRobo;uniform vec3 uSeamCol;uniform float uGlow;uniform float uRing;uniform float uRingF;uniform float uTime;uniform vec3 uPC;uniform float uPR;uniform float uKn;varying float vPalm;varying float vCuff;varying vec3 vObj;varying float vSeam;
+uniform float uTwo;uniform vec3 uCol2;uniform float uRough2;uniform float uCuff;uniform vec3 uCuffCol;uniform float uCuffLen;uniform float uBump;uniform float uFreq;uniform float uRobo;uniform vec3 uSeamCol;uniform float uGlow;uniform float uRing;uniform float uRingF;uniform float uTime;uniform float uCut;uniform vec3 uPC;uniform float uPR;uniform float uKn;varying float vPalm;varying float vCuff;varying vec3 vObj;varying float vSeam;
 float r3h(vec3 p){p=fract(p*0.3183099+0.1);p*=17.0;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float r3n(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.0-2.0*f);return mix(mix(mix(r3h(i),r3h(i+vec3(1,0,0)),f.x),mix(r3h(i+vec3(0,1,0)),r3h(i+vec3(1,1,0)),f.x),f.y),mix(mix(r3h(i+vec3(0,0,1)),r3h(i+vec3(1,0,1)),f.x),mix(r3h(i+vec3(0,1,1)),r3h(i+vec3(1,1,1)),f.x),f.y),f.z);}`)
-      .replace('#include <color_fragment>','#include <color_fragment>\nfloat palmW=smoothstep(-0.1,0.3,vPalm)*uTwo;diffuseColor.rgb=mix(diffuseColor.rgb,uCol2,palmW);float cuffW=uCuff*(1.0-smoothstep(uCuffLen*0.85,uCuffLen,vCuff));diffuseColor.rgb=mix(diffuseColor.rgb,uCuffCol,cuffW);\nfloat seam=0.0,seamLine=0.0,ring=0.0;if(uRobo>0.0){float inPalm=1.0-smoothstep(uPR*0.85,uPR*1.05,length(vObj-uPC));seam=(1.0-smoothstep(0.6,0.78,vSeam))*(1.0-inPalm);seamLine=smoothstep(0.44,0.52,vSeam)*(1.0-smoothstep(0.52,0.62,vSeam))*(1.0-inPalm);float kd=abs(vCuff-uKn)/uKn;seamLine=max(seamLine,(1.0-smoothstep(0.012,0.025,kd))*inPalm);seam=max(seam,(1.0-smoothstep(0.02,0.04,kd))*inPalm*0.9);float rr=fract(vCuff*uRingF);ring=uRing*(smoothstep(0.0,0.04,rr)*(1.0-smoothstep(0.06,0.1,rr)))*smoothstep(0.0,0.2,-vCuff+0.0001);diffuseColor.rgb*=mix(1.0,0.07,max(seam,ring*0.8));}')
+      .replace('#include <color_fragment>','#include <color_fragment>\nif(vCuff<-uCut)discard;\nfloat palmW=smoothstep(-0.1,0.3,vPalm)*uTwo;diffuseColor.rgb=mix(diffuseColor.rgb,uCol2,palmW);float cuffW=uCuff*(1.0-smoothstep(uCuffLen*0.85,uCuffLen,vCuff));diffuseColor.rgb=mix(diffuseColor.rgb,uCuffCol,cuffW);\nfloat seam=0.0,seamLine=0.0,ring=0.0;if(uRobo>0.0){float inPalm=1.0-smoothstep(uPR*0.85,uPR*1.05,length(vObj-uPC));seam=(1.0-smoothstep(0.6,0.78,vSeam))*(1.0-inPalm);seamLine=smoothstep(0.44,0.52,vSeam)*(1.0-smoothstep(0.52,0.62,vSeam))*(1.0-inPalm);float kd=abs(vCuff-uKn)/uKn;seamLine=max(seamLine,(1.0-smoothstep(0.012,0.025,kd))*inPalm);seam=max(seam,(1.0-smoothstep(0.02,0.04,kd))*inPalm*0.9);float rr=fract(vCuff*uRingF);ring=uRing*(smoothstep(0.0,0.04,rr)*(1.0-smoothstep(0.06,0.1,rr)))*smoothstep(0.0,0.2,-vCuff+0.0001);diffuseColor.rgb*=mix(1.0,0.07,max(seam,ring*0.8));}')
       .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,uRough2,palmW);roughnessFactor=mix(roughnessFactor,0.7,seam*uRobo);')
       .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\nif(uRobo>0.0){float pulse=0.8+0.2*sin(uTime*3.0+vCuff*uRingF*0.6);totalEmissiveRadiance+=uSeamCol*uGlow*pulse*(seamLine+ring*0.35);}')
       .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nif(uBump>0.0){vec3 q=vObj*uFreq;float e=0.35;float n0=r3n(q)+0.5*r3n(q*2.3);vec3 g=vec3(r3n(q+vec3(e,0,0))+0.5*r3n((q+vec3(e,0,0))*2.3)-n0,r3n(q+vec3(0,e,0))+0.5*r3n((q+vec3(0,e,0))*2.3)-n0,r3n(q+vec3(0,0,e))+0.5*r3n((q+vec3(0,0,e))*2.3)-n0)/e;g=mat3(viewMatrix)*g;normal=normalize(normal-uBump*(g-dot(g,normal)*normal));}')};
@@ -2674,7 +2695,8 @@ float r3n(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.0-2.0*f);return mix(mix(mi
 // aplica a pose: L = 21 pontos em pixels (y para cima, z para a câmera)
 function r3Pose(md,L,key){const T=R3.T,P=r3Pos25(L,md.ratio),F=r3Frames(P),s=P[0].distanceTo(P[11])/md.len,M=new T.Matrix4(),inv=new T.Matrix4(),q=new T.Quaternion(),sv=new T.Vector3();
   const kk=P.map((p,j)=>R3CH[j]>=0&&md.rl[j]>1e-6?clamp(p.distanceTo(P[R3CH[j]])/md.rl[j],s*0.65,s*1.6):0);for(let j=1;j<25;j++)if(!kk[j])kk[j]=kk[j-1]||s;kk[0]=s;
-  md.bones.forEach((b,j)=>{q.copy(F[j]).multiply(md.off[j]);const k=kk[j]*md.rs[j];M.compose(P[j],q,sv.set(k,k,k));b.parent.updateWorldMatrix(true,false);inv.copy(b.parent.matrixWorld).invert();M.premultiply(inv);M.decompose(b.position,b.quaternion,b.scale);b.updateMatrixWorld(true)});
+  if(md.fa){const f=md.fa,qa=F[0].clone().multiply(f.off),pa=P[0].clone().add(f.v.clone().applyQuaternion(F[0]).multiplyScalar(s)),k=s*f.rs;M.compose(pa,qa,sv.set(k,k,k));f.b.parent.updateWorldMatrix(true,false);inv.copy(f.b.parent.matrixWorld).invert();M.premultiply(inv);M.decompose(f.b.position,f.b.quaternion,f.b.scale);f.b.updateMatrixWorld(true)}
+  md.bones.forEach((b,j)=>{if(!b)return;q.copy(F[j]).multiply(md.off[j]);const k=kk[j]*md.rs[j];M.compose(P[j],q,sv.set(k,k,k));b.parent.updateWorldMatrix(true,false);inv.copy(b.parent.matrixWorld).invert();M.premultiply(inv);M.decompose(b.position,b.quaternion,b.scale);b.updateMatrixWorld(true)});
   const m=r3Mat(md,key);if(md.mesh.material!==m)md.mesh.material=m;m.userData.U.uTime.value=performance.now()/1000;m.userData.U.uInfl.value=(m.userData.infl+0.003*(+(fxEl('fx3dThick')?.value??1)))*md.info.unit*s;md.root.visible=true}
 // pose de demonstração: mão de frente, girando e abrindo/fechando os dedos
 function r3Demo(md,W,Hh,t){const T=R3.T,L=md.L.map(p=>p.clone()),n=md.palm,a=new T.Vector3().subVectors(L[17],L[5]).normalize(),flex=(Math.sin(t*1.4)*0.5+0.5)*0.55;
@@ -2685,24 +2707,28 @@ function r3Demo(md,W,Hh,t){const T=R3.T,L=md.L.map(p=>p.clone()),n=md.palm,a=new
 function r3Frame(out,map){const key=fxEl('fx3dSkin').value,cv=$('hGl');if(key==='none'){if(cv.style.display!=='none'){cv.style.display='none'}return false}
   if(!R3.st)r3Init();if(R3.st!==2){cv.style.display='none';return false}
   const box=$('hBox'),W=box.clientWidth,Hh=box.clientHeight,dpr=Math.min(2,devicePixelRatio||1),T=R3.T;cv.style.display='';R3.lastT=performance.now();
-  if(R3.W!==W||R3.H!==Hh||R3.dpr!==dpr){R3.ren.setPixelRatio(dpr);R3.ren.setSize(W,Hh,false);R3.W=W;R3.H=Hh;R3.dpr=dpr;Object.assign(R3.cam,{left:0,right:W,top:0,bottom:-Hh});R3.cam.updateProjectionMatrix()}
-  for(const s in R3.models)R3.models[s].root.visible=false;const flip=fxEl('fx3dFlip').checked,mir=$('hMirror').checked,used={};
-  R3.ch=R3.ch||{};const sideTxt=[];
-  R3.hold=R3.hold||{};const now=performance.now(),seen={};
+  if(R3.W!==W||R3.H!==Hh||R3.dpr!==dpr){R3.ren.setPixelRatio(dpr);R3.ren.setSize(W,Hh,false);R3.W=W;R3.H=Hh;R3.dpr=dpr;Object.assign(R3.cam,{left:0,right:W,top:0,bottom:-Hh});R3.cam.updateProjectionMatrix();if(R3.camM){Object.assign(R3.camM,{left:W,right:0,top:0,bottom:-Hh});R3.camM.updateProjectionMatrix()}}
+  const all=R3.cc0?R3.inst:Object.values(R3.models);for(const m of all){m.root.visible=false;m.mir=false}
+  const flip=fxEl('fx3dFlip').checked,mir=$('hMirror').checked,used={},nat=all[0].chir||1;let ni=0;
+  // modelo CC0: só existe a mão direita; a esquerda é a mesma malha posada com os pontos espelhados e desenhada com a câmera espelhada
+  const pose=(right,L)=>{if(R3.cc0){const md=R3.inst[ni++];if(!md)return '';const m2=!right;r3Pose(md,m2?L.map(p=>new T.Vector3(W-p.x,p.y,p.z)):L,key);md.mir=m2;return right?'direito':'esquerdo (espelhado)'}const side=right?'right':'left';if(used[side])return '';used[side]=1;r3Pose(R3.models[side],L,key);return right?'direito':'esquerdo'};
+  R3.ch=R3.ch||{};const sideTxt=[];R3.hold=R3.hold||{};const now=performance.now(),seen={};
   for(const o of out){seen[o.nm]=1;let L=o.img.map(p=>{const d=map(p);return new T.Vector3(d[0],-d[1],-(p.z||0)*map.W*0.7)});
     // suavização adaptativa: firme parado, rápida quando a mão se move
     const hd=R3.hold[o.nm];if(hd&&now-hd.t<400){const hs0=L[0].distanceTo(L[9])||40,v=L[0].distanceTo(hd.L[0])/hs0,a=clamp(0.35+v*2.5,0.35,1);L=L.map((p,i)=>hd.L[i].clone().lerp(p,a))}
     R3.hold[o.nm]={L:L.map(p=>p.clone()),t:now,o};
     // geometria de mão direita? (sinal igual ao do modelo direito em repouso)
-    const g=r3Chir(L)*Math.sign(R3.models.right.chir||1),c=R3.ch[o.nm]||(R3.ch[o.nm]={e:0,right:(o.nm==='direita')===mir});
+    const g=r3Chir(L)*Math.sign(nat),c=R3.ch[o.nm]||(R3.ch[o.nm]={e:0,right:(o.nm==='direita')===mir});
     c.e=c.e*0.85+g*0.15;if(c.e>0.12)c.right=true;else if(c.e<-0.12)c.right=false;
-    const right=c.right!==flip,side=right?'right':'left';if(used[side])continue;used[side]=1;sideTxt.push(`${o.nm} → modelo ${right?'direito':'esquerdo'}${Math.abs(c.e)>0.12?' (pela forma)':' (pela etiqueta)'}`);r3Pose(R3.models[side],L,key)}
+    const right=c.right!==flip,lab=pose(right,L);if(lab)sideTxt.push(`${o.nm} → modelo ${lab}${Math.abs(c.e)>0.12?' (pela forma)':' (pela etiqueta)'}`)}
   // rastreamento perdido por um instante: mantém a última pose por até 0,4 s (não pisca)
-  for(const nm in R3.hold){const hd=R3.hold[nm];if(seen[nm]||now-hd.t>400)continue;const c=R3.ch[nm];if(!c)continue;const side=(c.right!==flip)?'right':'left';if(used[side])continue;used[side]=1;r3Pose(R3.models[side],hd.L,key)}
-  R3.vis=Object.keys(used).length>0;
+  for(const nm in R3.hold){const hd=R3.hold[nm];if(seen[nm]||now-hd.t>400)continue;const c=R3.ch[nm];if(!c)continue;pose(c.right!==flip,hd.L)}
+  R3.vis=all.some(m=>m.root.visible);
   const st=$('fx3dSide');if(st&&out.length&&R3.fr++%15===0)st.textContent=sideTxt.join(' · ');
-  if(!out.length&&R3.prev){const md=R3.models.right;r3Pose(md,r3Demo(md,W,Hh,performance.now()/1000),key)}
-  R3.ren.render(R3.sc,R3.cam);return out.length>0||R3.prev||R3.vis}
+  if(!out.length&&R3.prev){const md=all[0];r3Pose(md,r3Demo(md,W,Hh,performance.now()/1000),key);md.mir=false}
+  // desenha: primeiro as mãos normais, depois as espelhadas com a câmera espelhada
+  const mird=all.filter(m=>m.root.visible&&m.mir);if(!mird.length){R3.ren.render(R3.sc,R3.cam)}else{for(const m of mird)m.root.visible=false;R3.ren.render(R3.sc,R3.cam);const vis=all.filter(m=>m.root.visible);for(const m of vis)m.root.visible=false;for(const m of mird)m.root.visible=true;R3.ren.autoClear=false;R3.ren.render(R3.sc,R3.camM);R3.ren.autoClear=true;for(const m of vis)m.root.visible=true}
+  return out.length>0||R3.prev||R3.vis}
 // prévia sem câmera
 (function r3Loop(){requestAnimationFrame(r3Loop);if(!R3.prev||H.on&&performance.now()-R3.lastT<300)return;try{r3Frame([],hMap())}catch(e){}})();
 
@@ -3403,8 +3429,8 @@ function vcCompose(OW,OH){const v=$('hV'),box=$('hBox');if(!v.videoWidth)return 
   return c.getImageData(0,0,OW,OH).data}
 function vcLoop(){if(!VC.on)return;requestAnimationFrame(vcLoop);const now=performance.now();if(VC.busy||now-VC.last<1000/30)return;VC.last=now;
   const px=vcCompose(1280,720);if(!px)return;VC.busy=true;
-  fetch('/api/vcam/frame?w=1280&h=720',{method:'POST',body:px,headers:{'Content-Type':'application/octet-stream'}}).then(r=>r.json()).then(j=>{VC.errs=0;if(j.emUso!==VC.emUso){VC.emUso=j.emUso;vcStatus()}}).catch(()=>{if(++VC.errs>20){vcSet(false);$('vcMsg').textContent='O servidor do PC parou. Abra pelo ABRIR_APP.cmd ou CAMERA_VIRTUAL.cmd.'}}).finally(()=>{VC.busy=false})}
-function vcStatus(){if(!VC.on){$('vcMsg').textContent='';return}$('vcMsg').textContent=VC.emUso?'🟢 No ar: um app está usando a câmera "Mao ao vivo".':'🟡 Ligada. Escolha a câmera "Mao ao vivo" no Meet/Zoom.'}
+  fetch('/api/vcam/frame?w=1280&h=720',{method:'POST',body:px,headers:{'Content-Type':'application/octet-stream'}}).then(r=>r.json()).then(j=>{VC.errs=0;if(j.emUso!==VC.emUso||j.diag!==VC.diag){VC.emUso=j.emUso;VC.diag=j.diag||'';vcStatus()}}).catch(()=>{if(++VC.errs>20){vcSet(false);$('vcMsg').textContent='O servidor do PC parou. Abra pelo ABRIR_APP.cmd ou CAMERA_VIRTUAL.cmd.'}}).finally(()=>{VC.busy=false})}
+function vcStatus(){if(!VC.on){$('vcMsg').textContent='';return}$('vcMsg').textContent=VC.emUso?'🟢 No ar: um app está usando a câmera "Mao ao vivo".':'🟡 Ligada. Escolha a câmera "Mao ao vivo" no Meet/Zoom.'+(VC.diag?' — diagnóstico: '+VC.diag:'')}
 async function vcSet(on){if(on){let st=null;try{st=await (await fetch('/api/vcam',{cache:'no-store'})).json()}catch(e){}
     if(!st){let old=false;try{old=(await fetch('/api/ping',{cache:'no-store'})).ok}catch(e){}$('vcMsg').textContent=old?'O servidor aberto é de uma versão antiga: feche a janela preta "Overhead Squat 3D" e abra de novo o CAMERA_VIRTUAL.cmd.':'Funciona só no PC, com o app aberto pelo ABRIR_APP.cmd ou CAMERA_VIRTUAL.cmd.';return}
     if(!st.windows){$('vcMsg').textContent='A câmera virtual só funciona no Windows.';return}

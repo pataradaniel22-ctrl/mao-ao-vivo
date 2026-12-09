@@ -1,0 +1,3 @@
+Mao e antebraco com esqueleto (hand.glb) do projeto the-hand de Pablo Mesquida:
+https://github.com/PabloMesquida/the-hand
+A malha vem do corpo masculino realista do "Human Base Meshes" do Blender Studio, licenca CC0 (dominio publico).
