@@ -730,7 +730,7 @@ body.mob .hp .row{flex-wrap:wrap}
 <script>
 // modo celular/tablet: abre direto no app da mão (?mao força; ?pc desliga)
 var MOB=(()=>{const q=new URLSearchParams(location.search);if(q.has('pc'))return false;if(q.has('mao')||q.has('saida'))return true;const touchOnly=matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches,ipad=/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1;return touchOnly||ipad||matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<=1024})();
-var APPV='09/12 01:00';
+var APPV='09/12 01:05';
 var SAIDA=new URLSearchParams(location.search).has('saida');
 var MOBS={facing:'user',wake:null,fill:true};
 // no celular só 2 detectores (1 e 2 mãos) são criados; este invólucro garante tempos sempre crescentes quando o mesmo detector é usado duas vezes no quadro
@@ -3489,7 +3489,7 @@ function vcCompose(OW,OH){const v=$('hV'),box=$('hBox');if(!v.videoWidth)return 
   if(!VC.cv){VC.cv=document.createElement('canvas');VC.cx=VC.cv.getContext('2d',{willReadFrequently:true})}const C=VC.cv,c=VC.cx;if(C.width!==OW||C.height!==OH){C.width=OW;C.height=OH}
   c.setTransform(1,0,0,1,0,0);c.fillStyle='#000';c.fillRect(0,0,OW,OH);
   // a caixa do vídeo encaixada em 16:9 (tarjas se a janela tiver outro formato), de cabeça para baixo (o driver lê de baixo para cima)
-  const k=Math.min(OW/W,OH/Hh),dw=W*k,dh=Hh*k,ox=(OW-dw)/2,oy=(OH-dh)/2;c.translate(0,OH);c.scale(1,-1);c.translate(ox,oy);c.scale(k,k);
+  const k=Math.min(OW/W,OH/Hh),dw=W*k,dh=Hh*k,ox=(OW-dw)/2,oy=(OH-dh)/2;c.translate(0,OH);c.scale(1,-1);c.translate(ox,oy);c.scale(k,k);c.beginPath();c.rect(0,0,W,Hh);c.clip();
   const m=hMap();c.save();if($('hMirror').checked){c.translate(W,0);c.scale(-1,1);c.drawImage(v,W-m.ox-m.W,m.oy,m.W,m.H)}else c.drawImage(v,m.ox,m.oy,m.W,m.H);c.restore();
   for(const id of['hGl','hCv']){const el=$(id);if(el&&el.style.display!=='none'&&el.width)c.drawImage(el,0,0,W,Hh)}
   return c.getImageData(0,0,OW,OH).data}
