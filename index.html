@@ -730,7 +730,7 @@ body.mob .hp .row{flex-wrap:wrap}
 <script>
 // modo celular/tablet: abre direto no app da mão (?mao força; ?pc desliga)
 var MOB=(()=>{const q=new URLSearchParams(location.search);if(q.has('pc'))return false;if(q.has('mao')||q.has('saida'))return true;const touchOnly=matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches,ipad=/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1;return touchOnly||ipad||matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<=1024})();
-var APPV='09/12 00:50';
+var APPV='09/12 01:00';
 var SAIDA=new URLSearchParams(location.search).has('saida');
 var MOBS={facing:'user',wake:null,fill:true};
 // no celular só 2 detectores (1 e 2 mãos) são criados; este invólucro garante tempos sempre crescentes quando o mesmo detector é usado duas vezes no quadro
@@ -3493,7 +3493,10 @@ function vcCompose(OW,OH){const v=$('hV'),box=$('hBox');if(!v.videoWidth)return 
   const m=hMap();c.save();if($('hMirror').checked){c.translate(W,0);c.scale(-1,1);c.drawImage(v,W-m.ox-m.W,m.oy,m.W,m.H)}else c.drawImage(v,m.ox,m.oy,m.W,m.H);c.restore();
   for(const id of['hGl','hCv']){const el=$(id);if(el&&el.style.display!=='none'&&el.width)c.drawImage(el,0,0,W,Hh)}
   return c.getImageData(0,0,OW,OH).data}
-function vcLoop(){if(!VC.on)return;requestAnimationFrame(vcLoop);const now=performance.now();if(VC.busy||now-VC.last<1000/30)return;VC.last=now;
+// relógio num Worker: o Chrome pausa a animação de abas em segundo plano, mas não as mensagens de um Worker
+function vcTicker(){if(VC.wk)return;try{VC.wk=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),33)'],{type:'text/javascript'})));VC.wk.onmessage=()=>{if(VC.on&&document.hidden)vcFrame()}}catch(e){}}
+function vcLoop(){if(!VC.on)return;requestAnimationFrame(vcLoop);vcFrame()}
+function vcFrame(){const now=performance.now();if(VC.busy||now-VC.last<1000/30)return;VC.last=now;
   const px=vcCompose(1280,720);if(!px)return;VC.busy=true;
   fetch('/api/vcam/frame?w=1280&h=720',{method:'POST',body:px,headers:{'Content-Type':'application/octet-stream'}}).then(r=>r.json()).then(j=>{VC.errs=0;if(j.emUso!==VC.emUso||j.diag!==VC.diag){VC.emUso=j.emUso;VC.diag=j.diag||'';vcStatus()}}).catch(()=>{if(++VC.errs>20){vcSet(false);$('vcMsg').textContent='O servidor do PC parou. Abra pelo ABRIR_APP.cmd ou CAMERA_VIRTUAL.cmd.'}}).finally(()=>{VC.busy=false})}
 function vcStatus(){if(!VC.on){$('vcMsg').textContent='';return}$('vcMsg').textContent=VC.emUso?'🟢 No ar: um app está usando a câmera "Mao ao vivo".':'🟡 Ligada. Escolha a câmera "Mao ao vivo" no Meet/Zoom.'+(VC.diag?' — diagnóstico: '+VC.diag:'')}
@@ -3502,7 +3505,7 @@ async function vcSet(on){if(on){let st=null;try{st=await (await fetch('/api/vcam
     if(!st.windows){$('vcMsg').textContent='A câmera virtual só funciona no Windows.';return}
     if(!st.driver){$('vcMsg').textContent='Falta instalar o driver: rode INSTALAR_CAMERA_VIRTUAL.cmd uma vez.';return}
     if(!H.on){$('hOn').click()}}
-  VC.on=on;$('vcGo').textContent=on?'Desligar câmera virtual':'Ligar câmera virtual';$('vcGo').classList.toggle('on',on);vcStatus();if(on)vcLoop()}
+  VC.on=on;$('vcGo').textContent=on?'Desligar câmera virtual':'Ligar câmera virtual';$('vcGo').classList.toggle('on',on);vcStatus();if(on){vcTicker();vcLoop()}}
 $('vcGo').addEventListener('click',()=>vcSet(!VC.on));
 if(location.protocol!=='http:'||!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)){$('vcGo').style.display='none';$('vcHelp').innerHTML='A câmera virtual funciona no app do PC (C:\\WallballCV → <b>CAMERA_VIRTUAL.cmd</b>). Não precisa de OBS.'}
 // ================= LABORATÓRIO (Fase 1): cinemática da mão =================
