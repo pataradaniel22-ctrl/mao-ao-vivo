@@ -3406,7 +3406,7 @@ function vcLoop(){if(!VC.on)return;requestAnimationFrame(vcLoop);const now=perfo
   fetch('/api/vcam/frame?w=1280&h=720',{method:'POST',body:px,headers:{'Content-Type':'application/octet-stream'}}).then(r=>r.json()).then(j=>{VC.errs=0;if(j.emUso!==VC.emUso){VC.emUso=j.emUso;vcStatus()}}).catch(()=>{if(++VC.errs>20){vcSet(false);$('vcMsg').textContent='O servidor do PC parou. Abra pelo ABRIR_APP.cmd ou CAMERA_VIRTUAL.cmd.'}}).finally(()=>{VC.busy=false})}
 function vcStatus(){if(!VC.on){$('vcMsg').textContent='';return}$('vcMsg').textContent=VC.emUso?'🟢 No ar: um app está usando a câmera "Mao ao vivo".':'🟡 Ligada. Escolha a câmera "Mao ao vivo" no Meet/Zoom.'}
 async function vcSet(on){if(on){let st=null;try{st=await (await fetch('/api/vcam',{cache:'no-store'})).json()}catch(e){}
-    if(!st){$('vcMsg').textContent='Funciona só no PC, com o app aberto pelo ABRIR_APP.cmd ou CAMERA_VIRTUAL.cmd.';return}
+    if(!st){let old=false;try{old=(await fetch('/api/ping',{cache:'no-store'})).ok}catch(e){}$('vcMsg').textContent=old?'O servidor aberto é de uma versão antiga: feche a janela preta "Overhead Squat 3D" e abra de novo o CAMERA_VIRTUAL.cmd.':'Funciona só no PC, com o app aberto pelo ABRIR_APP.cmd ou CAMERA_VIRTUAL.cmd.';return}
     if(!st.windows){$('vcMsg').textContent='A câmera virtual só funciona no Windows.';return}
     if(!st.driver){$('vcMsg').textContent='Falta instalar o driver: rode INSTALAR_CAMERA_VIRTUAL.cmd uma vez.';return}
     if(!H.on){$('hOn').click()}}
