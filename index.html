@@ -664,7 +664,7 @@ body.mob .hp .row{flex-wrap:wrap}
 <script>
 // modo celular/tablet: abre direto no app da mão (?mao força; ?pc desliga)
 var MOB=(()=>{const q=new URLSearchParams(location.search);if(q.has('pc'))return false;if(q.has('mao')||q.has('saida'))return true;const touchOnly=matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches,ipad=/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1;return touchOnly||ipad||matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<=1024})();
-var APPV='08/12 23:00';
+var APPV='08/12 23:10';
 var SAIDA=new URLSearchParams(location.search).has('saida');
 var MOBS={facing:'user',wake:null,fill:true};
 // no celular só 2 detectores (1 e 2 mãos) são criados; este invólucro garante tempos sempre crescentes quando o mesmo detector é usado duas vezes no quadro
@@ -2828,11 +2828,14 @@ function fxPowers2(c,out,map,t,dt){const Ps=out.map(o=>o.img.map(q=>map(q)));
   // círculo mágico verde girando sobre a mão aberta (acompanha a inclinação da palma)
   if(fxEl('fxMandala').checked)out.forEach((o,k)=>{const s=fingerState(o.m,o),nF=Object.values(s.F).filter(Boolean).length+(s.thumbExt?1:0),P=Ps[k],st=FX['md'+o.nm]=FX['md'+o.nm]||{h:0,a:0,cx:0,cy:0,ex:[0,0],ey:[0,0],init:false};
     st.h=nF>=4?st.h+dt:0;const want=st.h>0.45?1:0;st.a+=(want-st.a)*Math.min(1,dt*(want?4:7));if(st.a<0.02)return;
-    const cx=(P[0][0]*0.3+P[5][0]+P[9][0]+P[13][0]+P[17][0])/4.3,cy=(P[0][1]*0.3+P[5][1]+P[9][1]+P[13][1]+P[17][1])/4.3,hs=Math.hypot(P[9][0]-P[0][0],P[9][1]-P[0][1]);
-    // eixos da palma na imagem (dão a inclinação/perspectiva do círculo)
-    let ex=[(P[17][0]-P[5][0])/0.8,(P[17][1]-P[5][1])/0.8],ey=[P[9][0]-P[0][0],P[9][1]-P[0][1]];const le=Math.hypot(...ex),ly=Math.hypot(...ey),m=Math.max(le,ly,1);
-    ex=[ex[0]/m,ex[1]/m];ey=[ey[0]/m,ey[1]/m];if(!st.init){Object.assign(st,{cx,cy,ex,ey,init:true})}const f=Math.min(1,dt*14);st.cx+=(cx-st.cx)*f;st.cy+=(cy-st.cy)*f;for(let i=0;i<2;i++){st.ex[i]+=(ex[i]-st.ex[i])*f;st.ey[i]+=(ey[i]-st.ey[i])*f}
-    const R=hs*1.55*(0.6+0.4*st.a);mandalaDraw(c,st,R,t,st.a)});
+    // plano da palma em 3D: o círculo fica nesse plano (projeção exata) e flutua um pouco à frente da mão
+    const V=i=>{const d=map(o.img[i]);return[d[0],d[1],(o.img[i].z||0)*map.W]},sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],crs=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],nrm=a=>{const l=Math.hypot(...a)||1;return[a[0]/l,a[1]/l,a[2]/l]},dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+    const hs=Math.hypot(P[9][0]-P[0][0],P[9][1]-P[0][1]);const W0=V(0),W5=V(5),W9=V(9),W13=V(13),W17=V(17);let n=nrm(crs(sub(W5,W0),sub(W17,W0)));if(n[2]>0)n=n.map(x=>-x); // normal virada para a câmera
+    const up=sub(W9,W0),hs3=Math.hypot(...up),e1=nrm(sub(up,n.map(x=>x*dot(up,n)))),e2=nrm(crs(n,e1));
+    const pc=[(W0[0]*0.3+W5[0]+W9[0]+W13[0]+W17[0])/4.3,(W0[1]*0.3+W5[1]+W9[1]+W13[1]+W17[1])/4.3],fwd=hs3*0.4;
+    const cx=pc[0]+n[0]*fwd,cy=pc[1]+n[1]*fwd,ex=[e2[0],e2[1]],ey=[-e1[0],-e1[1]];
+    if(!st.init){Object.assign(st,{cx,cy,ex,ey,init:true})}const f=Math.min(1,dt*14);st.cx+=(cx-st.cx)*f;st.cy+=(cy-st.cy)*f;for(let i=0;i<2;i++){st.ex[i]+=(ex[i]-st.ex[i])*f;st.ey[i]+=(ey[i]-st.ey[i])*f}
+    const R=Math.max(hs,hs3)*1.05*(0.6+0.4*st.a);mandalaDraw(c,st,R,t,st.a)});
   // raio da palma (disparo de energia em direção à câmera)
   if(fxEl('fxRepul').checked)out.forEach((o,k)=>{const s=fingerState(o.m,o),nF=Object.values(s.F).filter(Boolean).length+(s.thumbExt?1:0),nC=Object.values(s.C).filter(Boolean).length,P=Ps[k],
       hs=Math.hypot(P[9][0]-P[0][0],P[9][1]-P[0][1]),pc=[(P[0][0]*0.6+P[5][0]+P[9][0]*1.2+P[13][0]+P[17][0])/4.8,(P[0][1]*0.6+P[5][1]+P[9][1]*1.2+P[13][1]+P[17][1])/4.8],st=FX['rp'+o.nm]=FX['rp'+o.nm]||{ch:0,arm:true,fire:-9,x:pc[0],y:pc[1]};
