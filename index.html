@@ -396,7 +396,7 @@ body.mob .hp .row{flex-wrap:wrap}
       <label>Mão animada<select id="fxSkin"><option value="none">nenhuma (mão normal)</option><option value="fogo">🔥 Chama na palma</option><option value="gelo">❄️ Mão de gelo</option><option value="lava">🌋 Mão de pedra e lava</option><option value="robo">🤖 Mão robótica</option><option value="esqueleto">💀 Raio-X (ossos)</option><option value="neon">⚡ Neon arco-íris</option><option value="cristal">💎 Mão de cristal</option><option value="energia">🔵 Luva de energia</option><option value="raiox">🩻 Raio-X anatômico (27 ossos)</option><option value="anatomia">🫀 Anatomia realista (músculos, tendões e ossos)</option><option value="cromo">🪞 Metal cromado líquido</option><option value="escamas">🦎 Escamas de réptil</option><option value="holo">🛰️ Holograma</option><option value="ouro">🥇 Mão de ouro</option><option value="pixel">👾 Pixel 8-bit</option><option value="eletrica">⚡ Elétrica</option><option value="fumaca">💨 Fumaça</option></select></label>
       <div class="full" id="vcBox" style="grid-column:1/-1;margin-bottom:8px;padding:10px;border:1px solid var(--line);border-radius:12px">
         <b>📡 Usar no Meet / Zoom / Teams</b>
-        <div class="row" style="align-items:center;gap:10px;margin-top:6px"><button type="button" id="vcGo">Ligar câmera virtual</button><button type="button" id="camVirt">Abrir janela só com o vídeo</button><span class="hint" id="vcMsg"></span></div>
+        <div class="row" style="align-items:center;gap:10px;margin-top:6px"><button type="button" id="vcGo">Ligar câmera virtual</button><label style="margin:0">Qualidade<select id="vcRes"><option value="960x540" selected>960×540 (rápida)</option><option value="1280x720">1280×720 (nítida)</option><option value="640x360">640×360 (mais leve)</option></select></label><button type="button" id="camVirt">Abrir janela só com o vídeo</button><span class="hint" id="vcMsg"></span></div>
         <small class="hint" id="vcHelp">No PC: instale uma vez o <b>INSTALAR_CAMERA_VIRTUAL.cmd</b>, clique em <b>Ligar câmera virtual</b> e, no Meet/Zoom, escolha a câmera <b>"Mao ao vivo"</b>. Não precisa de OBS.</small>
       </div>
       <div><b>Mão 3D realista</b> <small class="hint">modelo 3D articulado (25 ossos) que segue sua mão, com luz e reflexos reais</small>
@@ -730,7 +730,7 @@ body.mob .hp .row{flex-wrap:wrap}
 <script>
 // modo celular/tablet: abre direto no app da mão (?mao força; ?pc desliga)
 var MOB=(()=>{const q=new URLSearchParams(location.search);if(q.has('pc'))return false;if(q.has('mao')||q.has('saida'))return true;const touchOnly=matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches,ipad=/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1;return touchOnly||ipad||matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<=1024})();
-var APPV='09/12 01:05';
+var APPV='09/12 01:15';
 var SAIDA=new URLSearchParams(location.search).has('saida');
 var MOBS={facing:'user',wake:null,fill:true};
 // no celular só 2 detectores (1 e 2 mãos) são criados; este invólucro garante tempos sempre crescentes quando o mesmo detector é usado duas vezes no quadro
@@ -3484,7 +3484,7 @@ $('cTrack').addEventListener('change',()=>{for(const id of['hLines','mLines'])$(
 for(const id of['hLines','mLines'])$(id).setAttribute('aria-pressed',$('cTrack').checked);
 document.addEventListener('keydown',e=>{if((e.key==='l'||e.key==='L')&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName||'')&&!document.getElementById('handSec')?.classList.contains('hide'))trackSet(!$('cTrack').checked)});
 // câmera virtual sem OBS: compõe vídeo + efeitos e envia ao servidor do PC, que entrega ao driver "Mao ao vivo"
-const VC={on:false,busy:false,last:0,cv:null,ok:null,emUso:false,errs:0};
+const VC={on:false,busy:0,last:0,cv:null,ok:null,emUso:false,errs:0,sent:[]};
 function vcCompose(OW,OH){const v=$('hV'),box=$('hBox');if(!v.videoWidth)return null;const W=box.clientWidth,Hh=box.clientHeight;if(!W||!Hh)return null;
   if(!VC.cv){VC.cv=document.createElement('canvas');VC.cx=VC.cv.getContext('2d',{willReadFrequently:true})}const C=VC.cv,c=VC.cx;if(C.width!==OW||C.height!==OH){C.width=OW;C.height=OH}
   c.setTransform(1,0,0,1,0,0);c.fillStyle='#000';c.fillRect(0,0,OW,OH);
@@ -3496,17 +3496,17 @@ function vcCompose(OW,OH){const v=$('hV'),box=$('hBox');if(!v.videoWidth)return 
 // relógio num Worker: o Chrome pausa a animação de abas em segundo plano, mas não as mensagens de um Worker
 function vcTicker(){if(VC.wk)return;try{VC.wk=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),33)'],{type:'text/javascript'})));VC.wk.onmessage=()=>{if(VC.on&&document.hidden)vcFrame()}}catch(e){}}
 function vcLoop(){if(!VC.on)return;requestAnimationFrame(vcLoop);vcFrame()}
-function vcFrame(){const now=performance.now();if(VC.busy||now-VC.last<1000/30)return;VC.last=now;
-  const px=vcCompose(1280,720);if(!px)return;VC.busy=true;
-  fetch('/api/vcam/frame?w=1280&h=720',{method:'POST',body:px,headers:{'Content-Type':'application/octet-stream'}}).then(r=>r.json()).then(j=>{VC.errs=0;if(j.emUso!==VC.emUso||j.diag!==VC.diag){VC.emUso=j.emUso;VC.diag=j.diag||'';vcStatus()}}).catch(()=>{if(++VC.errs>20){vcSet(false);$('vcMsg').textContent='O servidor do PC parou. Abra pelo ABRIR_APP.cmd ou CAMERA_VIRTUAL.cmd.'}}).finally(()=>{VC.busy=false})}
-function vcStatus(){if(!VC.on){$('vcMsg').textContent='';return}$('vcMsg').textContent=VC.emUso?'🟢 No ar: um app está usando a câmera "Mao ao vivo".':'🟡 Ligada. Escolha a câmera "Mao ao vivo" no Meet/Zoom.'+(VC.diag?' — diagnóstico: '+VC.diag:'')}
+function vcFrame(){const now=performance.now();if(VC.busy>=2||now-VC.last<1000/31)return;VC.last=now;
+  const [RW,RH]=($('vcRes')?.value||'960x540').split('x').map(Number),px=vcCompose(RW,RH);if(!px)return;VC.busy++;
+  fetch(`/api/vcam/frame?w=${RW}&h=${RH}`,{method:'POST',body:px,headers:{'Content-Type':'application/octet-stream'}}).then(r=>r.json()).then(j=>{VC.errs=0;const t=performance.now();VC.sent.push(t);while(VC.sent.length&&t-VC.sent[0]>1000)VC.sent.shift();if(j.emUso!==VC.emUso||j.diag!==VC.diag||t-(VC.stT||0)>1000){VC.stT=t;VC.emUso=j.emUso;VC.diag=j.diag||'';vcStatus()}}).catch(()=>{if(++VC.errs>20){vcSet(false);$('vcMsg').textContent='O servidor do PC parou. Abra pelo ABRIR_APP.cmd ou CAMERA_VIRTUAL.cmd.'}}).finally(()=>{VC.busy--})}
+function vcStatus(){if(!VC.on){$('vcMsg').textContent='';return}$('vcMsg').textContent=VC.emUso?`🟢 No ar: ${VC.sent.length} imagens/s chegando à câmera "Mao ao vivo".`:'🟡 Ligada. Escolha a câmera "Mao ao vivo" no Meet/Zoom.'+(VC.diag?' — diagnóstico: '+VC.diag:'')}
 async function vcSet(on){if(on){let st=null;try{st=await (await fetch('/api/vcam',{cache:'no-store'})).json()}catch(e){}
     if(!st){let old=false;try{old=(await fetch('/api/ping',{cache:'no-store'})).ok}catch(e){}$('vcMsg').textContent=old?'O servidor aberto é de uma versão antiga: feche a janela preta "Overhead Squat 3D" e abra de novo o CAMERA_VIRTUAL.cmd.':'Funciona só no PC, com o app aberto pelo ABRIR_APP.cmd ou CAMERA_VIRTUAL.cmd.';return}
     if(!st.windows){$('vcMsg').textContent='A câmera virtual só funciona no Windows.';return}
     if(!st.driver){$('vcMsg').textContent='Falta instalar o driver: rode INSTALAR_CAMERA_VIRTUAL.cmd uma vez.';return}
     if(!H.on){$('hOn').click()}}
   VC.on=on;$('vcGo').textContent=on?'Desligar câmera virtual':'Ligar câmera virtual';$('vcGo').classList.toggle('on',on);vcStatus();if(on){vcTicker();vcLoop()}}
-$('vcGo').addEventListener('click',()=>vcSet(!VC.on));
+$('vcGo').addEventListener('click',()=>vcSet(!VC.on));try{const r=localStorage.getItem('ohsVcRes');if(r)$('vcRes').value=r}catch(e){}$('vcRes').addEventListener('change',()=>{try{localStorage.setItem('ohsVcRes',$('vcRes').value)}catch(e){}});
 if(location.protocol!=='http:'||!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)){$('vcGo').style.display='none';$('vcHelp').innerHTML='A câmera virtual funciona no app do PC (C:\\WallballCV → <b>CAMERA_VIRTUAL.cmd</b>). Não precisa de OBS.'}
 // ================= LABORATÓRIO (Fase 1): cinemática da mão =================
 // camada de retargeting: 21 pontos "mundo" (metros) → ângulos articulares com sinal, velocidades e qualidade
