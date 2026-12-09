@@ -333,6 +333,14 @@ body.mob .hp .row{flex-wrap:wrap}
   <p class="hint" style="margin-top:0">Chute, arremesso, salto, golpe… Envie um vídeo (de preferência 60 fps, câmera parada, corpo inteiro no quadro). O app gera o 3D do corpo com mãos e pés, encaixa no vídeo, refina pelos pontos detectados e mede ângulos, velocidades e fases do movimento. Roda no seu computador com o RGB MoCap (abra o app pelo ícone).</p>
   <label class="drop big" id="dropCx" for="fCx"><b>Escolha ou arraste o vídeo</b><span class="hint" id="nameCx">Um vídeo de cada vez.</span></label>
   <input type="file" id="fCx" accept="video/*" class="hide">
+  <div id="cxCropBox" class="hide" style="margin-top:10px">
+    <p class="hint" style="margin:0 0 6px"><b>Recorte o atleta</b> (recomendado): arraste um retângulo em volta dele, com folga para o movimento todo. Use a barra para conferir o começo e o fim. Fica de fora o que atrapalha: outras pessoas, barra de tarefas, bordas pretas. Quanto maior o atleta na imagem, mais fiel o 3D.</p>
+    <div id="cxCropW" style="position:relative;max-width:720px;user-select:none;touch-action:none;cursor:crosshair;background:#000;border-radius:8px;overflow:hidden">
+      <video id="cxCropV" muted playsinline preload="auto" style="display:block;width:100%;pointer-events:none"></video>
+      <div id="cxCropR" class="hide" style="position:absolute;border:2px solid #ffd43b;box-shadow:0 0 0 9999px rgba(0,0,0,.55);pointer-events:none"></div>
+    </div>
+    <div class="row" style="margin-top:6px;max-width:720px"><input type="range" id="cxCropT" min="0" max="1000" value="0" style="flex:1"><button id="cxCropClr">Sem recorte</button><span class="hint" id="cxCropInfo">sem recorte</span></div>
+  </div>
   <div class="grid2" style="margin-top:10px">
     <label>Movimento<select id="cxType"><option value="kick" selected>Chute (futebol)</option><option value="sprint">Corrida / sprint</option><option value="jump">Salto (vertical ou em distância)</option><option value="throw">Arremesso / lançamento</option><option value="strike">Soco / golpe</option><option value="swing">Swing (golfe, tênis, rebatida)</option><option value="free">Livre (qualquer movimento)</option></select></label>
     <label>Modelo 3D<select id="cxModel"><option value="flowhmr" selected>FlowHMR · melhor qualidade</option><option value="gvhmr">GVHMR · mais rápido</option></select></label>
@@ -730,7 +738,7 @@ body.mob .hp .row{flex-wrap:wrap}
 <script>
 // modo celular/tablet: abre direto no app da mão (?mao força; ?pc desliga)
 var MOB=(()=>{const q=new URLSearchParams(location.search);if(q.has('pc'))return false;if(q.has('mao')||q.has('saida'))return true;const touchOnly=matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches,ipad=/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1;return touchOnly||ipad||matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<=1024})();
-var APPV='09/12 01:15';
+var APPV='09/12 02:40';
 var SAIDA=new URLSearchParams(location.search).has('saida');
 var MOBS={facing:'user',wake:null,fill:true};
 // no celular só 2 detectores (1 e 2 mãos) são criados; este invólucro garante tempos sempre crescentes quando o mesmo detector é usado duas vezes no quadro
@@ -980,7 +988,8 @@ function takeFromMesh(meta){const n=meta.n,P={};SMPL22.forEach((k,j)=>{if(!k)ret
 async function loadMesh(base){const get=async(f,t)=>{const r=await fetch(base+f+'?'+Date.now());if(!r.ok)throw new Error('malha: '+r.status);return t==='json'?r.json():r.arrayBuffer()};
   const meta=await get('malha.json','json'),fb=await get('malha_faces.bin'),vb=await get('malha_frames.bin');
   const faces=meta.index==='u16'?new Uint16Array(fb):new Uint32Array(fb),frames=new Int16Array(vb);if(frames.length!==meta.n*meta.V*3||faces.length!==meta.F*3)throw new Error('malha incompleta');
-  return{meta,faces,frames,V:meta.V,n:meta.n,pos:new Float32Array(meta.V*3),nrm:new Float32Array(meta.V*3),cur:-1}}
+  let skin=null;if(meta.skin){try{const sb=new Uint8Array(await get('malha_pele.bin'));if(sb.length===meta.V*4)skin=sb}catch(e){console.warn(e)}}
+  return{meta,faces,frames,skin,V:meta.V,n:meta.n,pos:new Float32Array(meta.V*3),nrm:new Float32Array(meta.V*3),cur:-1}}
 function meshFrame(M,f,raw){f=clamp(Math.round(f),0,M.n-1);if(M.cur===f&&!raw)return;const o=f*M.V*3,c=M.meta.center[f],fr=M.frames,p=M.pos,n=M.nrm,F=M.faces;
   for(let i=0;i<M.V;i++){const j=i*3;p[j]=c[0]+fr[o+j]/1000;p[j+1]=c[1]+fr[o+j+1]/1000;p[j+2]=c[2]+fr[o+j+2]/1000}
   if(raw){M.cur=-1;return}
@@ -1820,16 +1829,21 @@ function drawOverlay(f){const cv=$('vidOv');if(!cv)return;const on=$('ovOn').che
   const sh=(C.shift&&C.shift[f])||[0,0],P0=C.Pw?C.Pw[f]:C.P,Pf=[P0[0].map((v,i)=>v+sh[0]*P0[2][i]),P0[1].map((v,i)=>v+sh[1]*P0[2][i]),P0[2]];
   if(S.mesh&&LY.body){const k2=2/(1/(C.w0*0.7)-1/(C.w1*1.4)),k1=1+k2/(C.w1*1.4);c.globalAlpha=al;drawMesh(c,f,{W:C.W,H:C.H,dpr:1,P:Pf,z:C.mirror?[-k1,-k2]:[k1,k2],flip:C.mirror},[.55,.8,.9]);c.globalAlpha=1}
   const P=k=>projP(Pf,T.get(k,f)),u=Math.max(C.W,C.H)/1280;c.lineCap='round';
+  // caixa do corpo pelo 3D projetado (pelve e cabeça dão a escala): o que cai muito fora dela é erro, não se desenha
+  const pv=P('pelvis'),hd=T.P.head?P('head'):pv,ft=['lAnkle','rAnkle'].filter(k=>T.P[k]).map(P),hpx=Math.max(40,Math.hypot(hd[0]-pv[0],hd[1]-pv[1])*2.2,...ft.map(q=>Math.hypot(q[0]-hd[0],q[1]-hd[1])));
+  const inBox=q=>Number.isFinite(q[0])&&Number.isFinite(q[1])&&Math.hypot(q[0]-pv[0],q[1]-pv[1])<hpx*1.1;
+  const okPt=(p,j)=>{if(!p||(p.visibility??1)<0.5)return false;const q=[p.x*C.W,p.y*C.H];if(!inBox(q))return false;const k=CAMK[j];if(k&&T.P[k]&&C.pxPerM){const r=P(k);if(Math.hypot(r[0]-q[0],r[1]-q[1])/C.pxPerM>0.45)return false}return true};
   if(S.mode==='cx'&&LY.vel&&S.jv){const J=S.jv;c.lineCap='round';for(const[a,b]of BONES){if(!J[a]||!J[b])continue;const A=P(a),B2=P(b);c.strokeStyle=spCol((J[a][f]+J[b][f])/2,J._max);c.lineWidth=6*u;c.beginPath();c.moveTo(A[0],A[1]);c.lineTo(B2[0],B2[1]);c.stroke()}}
-  else if(LY.skel){c.strokeStyle='rgba(64,196,212,.95)';c.lineWidth=4*u;for(const[a,b]of BONES){if(!T.P[a]||!T.P[b])continue;const A=P(a),B=P(b);c.beginPath();c.moveTo(A[0],A[1]);c.lineTo(B[0],B[1]);c.stroke()}}
-  // pontos do vídeo (amarelo) para comparar
-  const Pp=V.pose&&V.pose[C.role];const i=Math.round((f/T.fps+(+$('offset').value||0))*((Pp&&Pp.gfps)||VFPS)-0.5),lm=Pp&&(Pp.raw||Pp.lms)[i];
+  else if(LY.skel){c.strokeStyle='rgba(64,196,212,.95)';c.lineWidth=4*u;for(const[a,b]of BONES){if(!T.P[a]||!T.P[b])continue;const A=P(a),B=P(b);if(!inBox(A)||!inBox(B))continue;c.beginPath();c.moveTo(A[0],A[1]);c.lineTo(B[0],B[1]);c.stroke()}}
+  // pontos do vídeo (amarelo) para comparar: versão filtrada (mediana de 5 quadros), sem os pontos que fogem do corpo
+  const Pp=V.pose&&V.pose[C.role];const i=Math.round((f/T.fps+(+$('offset').value||0))*((Pp&&Pp.gfps)||VFPS)-0.5),lm0=Pp&&robust2D(Pp)[i],lm=lm0&&lm0.map((p,j)=>okPt(p,j)?p:{...p,visibility:0});
   if(lm&&$('ov2d').checked){c.strokeStyle='rgba(255,212,59,.9)';c.lineWidth=2.5*u;for(const[a,b]of MPB2D){if((lm[a].visibility??1)<0.4||(lm[b].visibility??1)<0.4)continue;c.beginPath();c.moveTo(lm[a].x*C.W,lm[a].y*C.H);c.lineTo(lm[b].x*C.W,lm[b].y*C.H);c.stroke()}}
   if(lm){c.fillStyle='#ffd43b';for(const[,j]of CAMMAP){if((lm[j].visibility??1)<0.5)continue;c.beginPath();c.arc(lm[j].x*C.W,lm[j].y*C.H,5*u,0,7);c.fill()}
     // onde o 3D se afasta mais de 6 cm do vídeo: linha vermelha + distância
-    if(C.pxPerM)for(const[k,j]of CAMMAP){if(!CAMFIT.has(k)||!T.P[k]||(lm[j].visibility??1)<0.6)continue;const q=P(k),x=lm[j].x*C.W,y=lm[j].y*C.H,cm=Math.hypot(q[0]-x,q[1]-y)/C.pxPerM*100;if(cm<6)continue;
+    if(C.pxPerM)for(const[k,j]of CAMMAP){if(!CAMFIT.has(k)||!T.P[k]||(lm[j].visibility??1)<0.6)continue;const q=P(k),x=lm[j].x*C.W,y=lm[j].y*C.H,cm=Math.hypot(q[0]-x,q[1]-y)/C.pxPerM*100;if(cm<6||cm>40||!inBox(q))continue;
       c.strokeStyle='#ff5a3c';c.lineWidth=3*u;c.beginPath();c.moveTo(q[0],q[1]);c.lineTo(x,y);c.stroke();c.fillStyle='#ff5a3c';c.beginPath();c.arc(q[0],q[1],5*u,0,7);c.fill();
       const t=`${Math.round(cm)} cm`;c.font=`700 ${Math.round(18*u)}px Manrope,sans-serif`;const tw=c.measureText(t).width;c.fillStyle='rgba(0,0,0,.65)';c.fillRect(x+8*u,y-16*u,tw+10*u,22*u);c.fillStyle='#fff';c.fillText(t,x+13*u,y+1*u)}}}
+const CAMK={};CAMMAP.forEach(([k,j])=>{CAMK[j]=k});
 const MPB2D=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[27,29],[29,31],[27,31],[24,26],[26,28],[28,30],[30,32],[28,32],[0,11],[0,12]];
 function setupOverlay(){S.cam=null;try{S.cam=fitCamera()}catch(e){console.warn(e)}const ok=!!S.cam;$('ovRow').classList.toggle('hide',!ok&&!S.mesh&&!S.meshErr);$('ovOn').disabled=!ok;
   $('ovErr').textContent=(S.meshErr?'Malha do corpo não gerada ('+S.meshErr.slice(0,160)+'). ':'')+(ok?(S.align?`tempo encaixado (correlação ${fmt(S.align.r,2)}) · `:'')+(S.sync?`sincronia ajustada ${S.sync.shift>=0?'+':''}${fmt(S.sync.shift*1000,0)} ms · `:'')+(S.refInfo?`refinado pelo vídeo (correção média ${fmt(S.refInfo.mean,1)}°${S.take._swaps?`, ${S.take._swaps} trocas E/D corrigidas`:''}) · `:'')+`${S.cam.moving?'câmera em movimento compensada quadro a quadro · ':''}3D × vídeo: diferença mediana ${fmt(S.cam.err,0)} px ≈ ${fmt(S.cam.cm,1)} cm`:(S.take?'Para sobrepor, o 3D precisa vir do botão "Gerar 3D preciso" (o app usa os pontos do corpo detectados no vídeo).':''))}
@@ -1880,16 +1894,20 @@ function refineTake(T,cam){const Pp=V.pose&&V.pose[cam.role];if(!Pp)return null;
       const dB=sub(Bn,B0);T.P[b][f*3]=Bn[0];T.P[b][f*3+1]=Bn[1];T.P[b][f*3+2]=Bn[2];void dB}
     tf[f]=segs}
   return{tf,mean:cnt?moved/cnt*180/Math.PI:0}}
-// pesos dos vértices: cada vértice segue os 2 segmentos mais próximos (tronco = parado)
-function meshWeights(T,M,f0){meshFrame(M,f0,true);const segs=[...CHAINS.map(([a,b])=>({key:a+'>'+b,a,b})),...TORSO.map(([a,b])=>({key:null,a,b}))].filter(s=>T.P[s.a]&&T.P[s.b]);
-  const S0=segs.map(s=>({...s,A:[T._orig[s.a][f0*3],T._orig[s.a][f0*3+1],T._orig[s.a][f0*3+2]],B:[T._orig[s.b][f0*3],T._orig[s.b][f0*3+1],T._orig[s.b][f0*3+2]]}));
-  // _orig está antes do chão; a malha já está com o chão do quadro f0: compensa pelo deslocamento da pelve
-  const sh=sub(T.get('pelvis',f0),[T._orig.pelvis[f0*3],T._orig.pelvis[f0*3+1],T._orig.pelvis[f0*3+2]]);for(const s of S0){s.A=add(s.A,sh);s.B=add(s.B,sh)}
-  const V0=M.V,idx=new Int16Array(V0*2),w=new Float32Array(V0*2),p=M.pos;
-  for(let i=0;i<V0;i++){const x=[p[i*3],p[i*3+1],p[i*3+2]];let b1=-1,d1=1e9,b2=-1,d2=1e9;
-    S0.forEach((s,k)=>{const ab=sub(s.B,s.A),t=clamp(dot(sub(x,s.A),ab)/(dot(ab,ab)||1),0,1),d=len(sub(x,add(s.A,mulS(ab,t))));if(d<d1){d2=d1;b2=b1;d1=d;b1=k}else if(d<d2){d2=d;b2=k}});
-    const w1=1/(1+Math.exp((d1-d2)/0.012));idx[i*2]=b1;idx[i*2+1]=b2;w[i*2]=Math.max(w1,1-w1)===w1?w1:w1;w[i*2+1]=1-w1}
-  return{segs:S0.map(s=>s.key),idx,w}}
+// pesos dos vértices. Com os pesos reais do SMPL (malha_pele.bin) cada vértice segue o osso que o move de verdade;
+// sem eles, segue os 2 segmentos mais próximos na MÉDIA de vários quadros (num quadro só, o quadril perto da mão
+// virava "braço" e esticava um lençol entre os dois)
+const SKSEG=[null,'lHip>lKnee','rHip>rKnee',null,'lKnee>lAnkle','rKnee>rAnkle',null,'lAnkle>lToe','rAnkle>rToe',null,'lAnkle>lToe','rAnkle>rToe',null,'spine3>lSho','spine3>rSho',null,'lSho>lElb','rSho>rElb','lElb>lWri','rElb>rWri','lElb>lWri','rElb>rWri'];
+function meshWeights(T,M,f0){const V0=M.V,idx=new Int16Array(V0*2),w=new Float32Array(V0*2);
+  if(M.skin){const k=M.skin;for(let i=0;i<V0;i++){idx[i*2]=k[i*4];idx[i*2+1]=k[i*4+1];w[i*2]=k[i*4+2]/255;w[i*2+1]=1-k[i*4+2]/255}return{segs:SKSEG,idx,w}}
+  const segs=[...CHAINS.map(([a,b])=>({key:a+'>'+b,a,b})),...TORSO.map(([a,b])=>({key:null,a,b}))].filter(s=>T.P[s.a]&&T.P[s.b]),NS=segs.length;
+  const D=new Float32Array(V0*NS),K=8,fr=[...new Set([f0,...Array.from({length:K},(_,q)=>Math.round(q*(T.n-1)/(K-1)))])];
+  for(const f of fr){meshFrame(M,f,true);const sh=sub(T.get('pelvis',f),[T._orig.pelvis[f*3],T._orig.pelvis[f*3+1],T._orig.pelvis[f*3+2]]);
+    const S0=segs.map(s=>{const A=add([T._orig[s.a][f*3],T._orig[s.a][f*3+1],T._orig[s.a][f*3+2]],sh),B=add([T._orig[s.b][f*3],T._orig[s.b][f*3+1],T._orig[s.b][f*3+2]],sh);return{A,ab:sub(B,A)}});const p=M.pos;
+    for(let i=0;i<V0;i++){const x=[p[i*3],p[i*3+1],p[i*3+2]];for(let k=0;k<NS;k++){const{A,ab}=S0[k],t=clamp(dot(sub(x,A),ab)/(dot(ab,ab)||1),0,1);D[i*NS+k]+=len(sub(x,add(A,mulS(ab,t))))/fr.length}}}
+  for(let i=0;i<V0;i++){let b1=-1,d1=1e9,b2=-1,d2=1e9;for(let k=0;k<NS;k++){const d=D[i*NS+k];if(d<d1){d2=d1;b2=b1;d1=d;b1=k}else if(d<d2){d2=d;b2=k}}
+    const w1=1/(1+Math.exp((d1-d2)/0.012));idx[i*2]=b1;idx[i*2+1]=b2;w[i*2]=w1;w[i*2+1]=1-w1}
+  meshFrame(M,f0,true);return{segs:segs.map(s=>s.key),idx,w}}
 // junta duas correções seguidas por segmento: x -> a1 + R(x - a0), depois -> b1 + Q(y - b0)
 function composeTf(A,B){const out={};const mm=(X,Y)=>X.map(r=>Y[0].map((_,j)=>r[0]*Y[0][j]+r[1]*Y[1][j]+r[2]*Y[2][j]));
   for(const k of new Set([...Object.keys(A||{}),...Object.keys(B||{})])){const a=A&&A[k],b=B&&B[k];if(!a){out[k]=b;continue}if(!b){out[k]=a;continue}
@@ -1904,24 +1922,38 @@ function applyRefine(T,on){S.refine=null;if(S.mesh)S.mesh.cur=-1;if(!on||!S.p3dR
 /* ---------- MOVIMENTOS COMPLEXOS ---------- */
 const CXP={approach:['Aproximação','#868e96'],swingBack:['Preparação (perna para trás)','#4dabf7'],swingFwd:['Balanço para a frente','#fab005'],contact:['Contato','#fa5252'],follow:['Finalização','#40c057'],recover:['Recuperação','#868e96'],still:['Parado','#868e96'],move:['Em movimento','#4dabf7']};
 var cxFile=null;
-$('fCx').addEventListener('change',e=>{const f=vids(e.target.files)[0];e.target.value='';if(f){cxFile=f;$('nameCx').textContent=f.name;$('cxGo').disabled=!(API.ok&&API.rgb)}});
+// recorte do atleta (frações do quadro): o servidor corta e amplia o vídeo antes de tudo
+var CXCROP=null;
+function cxCropShow(f){const v=$('cxCropV');if(v._u)URL.revokeObjectURL(v._u);v._u=URL.createObjectURL(f);v.src=v._u;CXCROP=null;cxCropDraw();$('cxCropBox').classList.remove('hide')}
+function cxCropDraw(){const r=$('cxCropR'),v=$('cxCropV');if(!CXCROP){r.classList.add('hide');$('cxCropInfo').textContent='sem recorte';return}const[x,y,w,h]=CXCROP;Object.assign(r.style,{left:x*100+'%',top:y*100+'%',width:w*100+'%',height:h*100+'%'});r.classList.remove('hide');
+  const W=v.videoWidth||0,H=v.videoHeight||0;$('cxCropInfo').textContent=W?`${Math.round(w*W)}×${Math.round(h*H)} px${h*H<720?' → ampliado para 720 px de altura':''}`:'recorte marcado'}
+(()=>{const W=$('cxCropW'),v=$('cxCropV');let a=null;const at=e=>{const b=W.getBoundingClientRect();return[clamp((e.clientX-b.left)/b.width,0,1),clamp((e.clientY-b.top)/b.height,0,1)]};
+  W.addEventListener('pointerdown',e=>{a=at(e);W.setPointerCapture(e.pointerId)});
+  W.addEventListener('pointermove',e=>{if(!a)return;const b=at(e);CXCROP=[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.abs(b[0]-a[0]),Math.abs(b[1]-a[1])];cxCropDraw()});
+  W.addEventListener('pointerup',()=>{a=null;if(CXCROP&&(CXCROP[2]<0.04||CXCROP[3]<0.04))CXCROP=null;cxCropDraw()});
+  $('cxCropT').addEventListener('input',()=>{if(v.duration)v.currentTime=v.duration*$('cxCropT').value/1000});
+  v.addEventListener('loadedmetadata',()=>{v.currentTime=Math.min(0.1,v.duration||0);cxCropDraw()});
+  $('cxCropClr').addEventListener('click',()=>{CXCROP=null;cxCropDraw()})})();
+$('fCx').addEventListener('change',e=>{const f=vids(e.target.files)[0];e.target.value='';if(f){cxFile=f;$('nameCx').textContent=f.name;cxCropShow(f);$('cxGo').disabled=!(API.ok&&API.rgb)}});
 $('dropCx').addEventListener('dragover',e=>{e.preventDefault();$('dropCx').classList.add('on')});$('dropCx').addEventListener('dragleave',()=>$('dropCx').classList.remove('on'));
-$('dropCx').addEventListener('drop',e=>{e.preventDefault();$('dropCx').classList.remove('on');const f=vids(e.dataTransfer.files)[0];if(f){cxFile=f;$('nameCx').textContent=f.name;$('cxGo').disabled=!(API.ok&&API.rgb)}});
+$('dropCx').addEventListener('drop',e=>{e.preventDefault();$('dropCx').classList.remove('on');const f=vids(e.dataTransfer.files)[0];if(f){cxFile=f;$('nameCx').textContent=f.name;cxCropShow(f);$('cxGo').disabled=!(API.ok&&API.rgb)}});
 function cxBar(p,t){const el=$('cxBar');el.classList.remove('hide');el.querySelector('i').style.width=clamp(p,0,100)+'%';el.querySelector('span').textContent=t}
 $('cxGo').addEventListener('click',async()=>{const msg=$('cxMsg'),b=$('cxGo');if(!cxFile)return;if(!(API.ok&&API.rgb)){msg.textContent='Abra o app pelo ícone "Overhead Squat 3D" para usar o RGB MoCap.';return}
   b.disabled=true;msg.classList.remove('err');$('cxLogD').classList.remove('hide');const lg=$('cxLog');lg.textContent='';
   try{await api('/api/new',{method:'POST',body:'{}'});await putFile('/api/upload/frente',cxFile,p=>cxBar(p*100,`enviando · ${Math.round(p*100)}%`));
     const model=$('cxModel').value,fps=$('cx60').checked?60:30;
-    await api('/api/start',{method:'POST',body:JSON.stringify({task:'cx',pose:poseDet(),model,fps,hands:$('cxHands').checked,camera:$('cxCam').value})});
+    await api('/api/start',{method:'POST',body:JSON.stringify({task:'cx',pose:poseDet(),model,fps,hands:$('cxHands').checked,camera:$('cxCam').value,crop:CXCROP})});
     const t0=Date.now();let st;
     while(true){await new Promise(r=>setTimeout(r,1000));st=await api('/api/status');const pc=st.pct||0,el=Date.now()-t0;const eta=pc>8&&pc<100?` · falta ~${Math.max(1,Math.round(el/pc*(100-pc)/60000))} min`:'';
       msg.textContent=(st.step||'Trabalhando')+'…';cxBar(pc,`${Math.round(pc)}% · ${mmss(el)}${eta}`);lg.textContent=(st.log||[]).slice(-12).join('\n');if(st.state!=='running')break}
     if(st.state==='error')throw new Error(st.error);
     msg.textContent='Carregando o 3D e os pontos do vídeo…';
     // pontos 2D (ViTPose) na mesma taxa do vídeo processado
-    V.pose={front:null,side:null};V.file={front:cxFile,side:null};
+    // com recorte, tudo (pontos, encaixe, sobreposição) usa o vídeo já recortado pelo servidor
+    const vsrc=CXCROP?new File([await (await fetch('/api/video?'+Date.now())).blob()],'recorte.mp4',{type:'video/mp4'}):cxFile;
+    V.pose={front:null,side:null};V.file={front:vsrc,side:null};
     try{const r=await fetch('/api/pose2d/frente?'+Date.now());if(r.ok){const j=await r.json();V.pose.front=vitToPose(j,Math.round(j.fps)>=50?60:VFPS)}}catch(e){console.warn(e)}
-    if(!V.pose.front){msg.textContent='Detectando o corpo no navegador (MediaPipe)…';V.pose.front=await vidPose(cxFile,'heavy',x=>{msg.textContent=`Detectando o corpo… ${Math.round(x*100)}%`})}
+    if(!V.pose.front){msg.textContent='Detectando o corpo no navegador (MediaPipe)…';V.pose.front=await vidPose(vsrc,'heavy',x=>{msg.textContent=`Detectando o corpo… ${Math.round(x*100)}%`})}
     V.sig={front:hipSignal(V.pose.front),side:null};S.p3dRole='front';
     S.mesh=null;S.meshErr=st.mesh?'':(st.meshErr||'');if(st.mesh){try{S.mesh=await loadMesh('/api/mesh/')}catch(e){console.warn(e)}}
     if(S.mesh){S.take=takeFromMesh(S.mesh.meta);$('offset').value=S.mesh.meta.start||0}else{S.take=takeFromBVH(parseBVH(await (await fetch('/api/bvh?'+Date.now())).text()))}
