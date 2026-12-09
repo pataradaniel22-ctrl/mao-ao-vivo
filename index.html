@@ -495,6 +495,32 @@ body.mob .hp .row{flex-wrap:wrap}
         <b style="display:block;margin-top:10px">Independência dos dedos</b> <span class="labTag calc">calculado</span><div id="labInd" class="hint">Grave uma sequência movendo um dedo de cada vez.</div>
         <b style="display:block;margin-top:10px">Punho</b><div class="hint">Flexão e desvio do punho precisam do rastreamento do antebraço, que ainda não existe nesta fase.</div></div>
     </div>
+    <div style="margin-top:14px;padding:12px;border:1px solid var(--line);border-radius:12px">
+      <b>Fase 2 — Modelo musculoesquelético MyoHand</b> <span class="labTag sim">simulado</span>
+      <p class="hint" style="margin:4px 0">Os ângulos medidos movem o modelo MyoHand (MyoSuite, Apache 2.0; derivado do MoBL — Holzbaur et al., 2005): 29 ossos, 23 articulações e 39 músculos. O app calcula, pelo modelo, o comprimento musculotendíneo, a excursão e os braços de momento. Isso é geometria do modelo, não medida do seu corpo; força, ativação e tensão não são estimadas. Cálculo próprio no navegador, ainda não comparado com o MuJoCo.</p>
+      <button type="button" id="myoOpen">🦴 Abrir o modelo musculoesquelético</button>
+      <div id="myoBody" class="hide">
+        <div class="row" style="align-items:flex-end;gap:10px;flex-wrap:wrap;margin:6px 0">
+          <label>Mostrar<select id="myoMode"><option value="ambos">Ossos e músculos</option><option value="ossos">Só ossos</option><option value="musculos">Só músculos</option><option value="transp">Anatomia transparente</option></select></label>
+          <label>Opacidade dos ossos <input type="range" id="myoOpB" min="0.1" max="1" step="0.05" value="1"></label>
+          <label>Opacidade dos músculos <input type="range" id="myoOpM" min="0.1" max="1" step="0.05" value="0.9"></label>
+          <label>Músculo<select id="myoMus"></select></label>
+          <button type="button" id="myoCal">📐 Calibrar postura neutra</button><button type="button" id="myoCalOff">Referência do modelo</button>
+        </div>
+        <div id="myoMsg" class="hint"></div>
+        <div class="grid2" style="gap:12px">
+          <div><canvas id="myoCv" style="width:100%;height:380px;display:block;border:1px solid var(--line);border-radius:10px;background:#101418;touch-action:none"></canvas>
+            <div class="hint">Arraste para girar, use a roda para aproximar, dois cliques para voltar. Clique num músculo para escolhê-lo. Cor: <span style="color:#e44">vermelho = alongado</span>, <span style="color:#48f">azul = encurtado</span>, em relação ao repouso. <span id="myoPickMsg"></span></div></div>
+          <div><div id="myoInfo" class="hint"></div><div id="myoAgo" class="hint" style="margin-top:10px"></div><div id="myoWarn" class="hint" style="margin-top:10px"></div></div>
+        </div>
+        <details style="margin-top:8px"><summary><b>Como o modelo é movido (Fase 2)</b></summary><div class="hint" style="line-height:1.5">
+          <p><b>Conversão de ângulos:</b> para cada articulação, q = s · (θ medido − θ de referência), em radianos. θ de referência = o mesmo ângulo calculado, com as mesmas fórmulas, nos ossos do modelo em repouso; ou a sua mão na "postura neutra" calibrada. O sinal s é descoberto movendo o próprio modelo (flexão = ponta do dedo vai para a palma; abdução radial = vai para o lado do polegar). Valores fora da amplitude do modelo são limitados a ela e avisados.</p>
+          <p><b>Cinemática:</b> como no MuJoCo — cada corpo herda a posição do pai, e cada articulação gira em torno do seu eixo passando pela âncora. Punho, prono-supinação e cotovelo ficam em 0, porque não são rastreados nesta fase.</p>
+          <p><b>Trajeto muscular:</b> pontos de passagem do modelo; quando o trecho entre dois pontos passa por uma superfície de contorno (cilindro ou esfera), o caminho a contorna pelo lado indicado pelo "sidesite", com a menor distância. L = soma dos trechos.</p>
+          <p><b>Braço de momento:</b> r = −∂L/∂q, por diferença central (h = 0,005 rad). r &gt; 0: o encurtamento do músculo gira a articulação no sentido positivo dela. Agonistas/antagonistas "potenciais" = músculos cujo braço de momento favorece ou se opõe ao movimento; o app não sabe quais estão ativos.</p>
+          <p><b>Mão esquerda:</b> o MyoHand é direito; a esquerda é mostrada espelhada, com os mesmos números.</p></div></details>
+      </div>
+    </div>
     <details style="margin-top:10px"><summary><b>Fórmulas e sistemas de coordenadas</b></summary><div class="hint" style="line-height:1.5">
       <p><b>Dados medidos:</b> 21 pontos por mão do MediaPipe Hand Landmarker, em duas formas: imagem (x, y de 0 a 1, origem no canto superior esquerdo; z relativo ao punho) e "mundo" (metros, origem perto do centro da mão). Os ângulos usam os pontos "mundo". Quadros em que a mão sumiu ou foi mantida pelo atraso de 250 ms ficam marcados como <i>perdidos</i> e <b>não</b> são interpolados.</p>
       <p><b>Flexão</b> de uma articulação B entre os pontos A (proximal) e C (distal): θ = ângulo entre (B − A) e (C − B), em graus; 0° = reto. O sinal é + quando o segmento distal vai para o lado da palma (normal palmar n) e − em hiperextensão. MCP usa o punho (0) como ponto proximal, ou seja, o metacarpo aproximado punho→MCP.</p>
@@ -699,7 +725,7 @@ body.mob .hp .row{flex-wrap:wrap}
 <script>
 // modo celular/tablet: abre direto no app da mão (?mao força; ?pc desliga)
 var MOB=(()=>{const q=new URLSearchParams(location.search);if(q.has('pc'))return false;if(q.has('mao')||q.has('saida'))return true;const touchOnly=matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches,ipad=/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1;return touchOnly||ipad||matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<=1024})();
-var APPV='08/12 23:55';
+var APPV='09/12 00:30';
 var SAIDA=new URLSearchParams(location.search).has('saida');
 var MOBS={facing:'user',wake:null,fill:true};
 // no celular só 2 detectores (1 e 2 mãos) são criados; este invólucro garante tempos sempre crescentes quando o mesmo detector é usado duas vezes no quadro
@@ -3530,7 +3556,7 @@ function labRender(){const S=labSel(),h=LAB.hands[S.nm],t=performance.now()/1000
     tr+=`<tr class="${i===S.f?'sel':''}"><td>${f.n}</td><td>${L_fmt(now)}</td><td>${L_fmt(tR)}</td><td>${L_fmt(tL)}</td><td>${df===null?'—':L_fmt(df)+'%'}</td></tr>`});
   $('labTam').innerHTML=tr;
   const op=h&&h.cur&&h.cur.opp;$('labOpp').innerHTML=op?`Ponta do polegar até: indicador ${L_fmt(op[1])} mm · médio ${L_fmt(op[2])} mm · anelar ${L_fmt(op[3])} mm · mínimo ${L_fmt(op[4])} mm <span class="labTag calc">calculado</span>`:'—';
-  labChart(S)}
+  labChart(S);try{myoUpdate()}catch(e){console.warn(e)}}
 function labChart(S){const cv=$('labCv'),dpr=devicePixelRatio||1,W=cv.clientWidth,Hh=cv.clientHeight;if(!W)return;if(cv.width!==Math.round(W*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(Hh*dpr)}
   const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,Hh);const css=getComputedStyle(document.body),ink=css.getPropertyValue('--ink')||'#222',mute='#8a94a3';
   const rec=LAB.rec&&!LAB.rec.on&&LAB.view?LAB.rec:null,k=S.key;let series={},t0,t1;
@@ -3573,6 +3599,126 @@ $('labPdf').addEventListener('click',()=>{const r=LAB.rec;if(!r)return;const img
   <p class="n">Valores calculados a partir de pontos medidos por uma câmera (MediaPipe). Estimativas sem validação clínica. Quadros perdidos não foram interpolados.</p>
   <img src="${img}" style="width:100%;border:1px solid #ccc"><h2 style="font-size:15px">${$('labTabT').textContent}</h2><table>${$('labTab').innerHTML}</table><h2 style="font-size:15px">Total Active Motion</h2><table>${$('labTam').innerHTML}</table>
   <h2 style="font-size:15px">Independência dos dedos</h2><p>${$('labInd').innerHTML}</p><p class="n">Fórmulas: ver o app, Laboratório → Fórmulas e sistemas de coordenadas.</p><script>setTimeout(()=>print(),300)<\/script></body></html>`);w.document.close()});
+
+// ===== MyoHand no navegador: cinemática (como no MuJoCo) + trajetos musculares com contorno =====
+// Corpos: x = x_pai + R_pai·pos; cada junta articulada gira em torno do eixo (no referencial do corpo) passando pela âncora.
+// Trajeto: sequência de pontos (sites) e superfícies de contorno (cilindro/esfera) com "sidesite" escolhendo o lado.
+// Comprimento L = soma dos segmentos + arcos; braço de momento r = −∂L/∂q (diferença central, h = 0,005 rad), em metros.
+const MYOE=(()=>{
+  const qm=(a,b)=>[a[0]*b[0]-a[1]*b[1]-a[2]*b[2]-a[3]*b[3],a[0]*b[1]+a[1]*b[0]+a[2]*b[3]-a[3]*b[2],a[0]*b[2]-a[1]*b[3]+a[2]*b[0]+a[3]*b[1],a[0]*b[3]+a[1]*b[2]-a[2]*b[1]+a[3]*b[0]];
+  const qv=(q,v)=>{const [w,x,y,z]=q,ix=w*v[0]+y*v[2]-z*v[1],iy=w*v[1]+z*v[0]-x*v[2],iz=w*v[2]+x*v[1]-y*v[0],iw=-x*v[0]-y*v[1]-z*v[2];return[ix*w+iw*-x+iy*-z-iz*-y,iy*w+iw*-y+iz*-x-ix*-z,iz*w+iw*-z+ix*-y-iy*-x]};
+  const qc=q=>[q[0],-q[1],-q[2],-q[3]],aa=(ax,a)=>{const l=Math.hypot(...ax)||1,s=Math.sin(a/2);return[Math.cos(a/2),ax[0]/l*s,ax[1]/l*s,ax[2]/l*s]};
+  const add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]),dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],
+    crs=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],nrm=a=>{const l=Math.hypot(...a)||1;return[a[0]/l,a[1]/l,a[2]/l]},sc=(a,k)=>[a[0]*k,a[1]*k,a[2]*k];
+  function make(d){const M={d,joints:[],jn:{}};d.bodies.forEach((b,i)=>b.j.forEach(j=>{M.jn[j.n]=M.joints.length;M.joints.push({...j,b:i})}));return M}
+  function fk(M,q){const B=M.d.bodies,xp=new Array(B.length),xq=new Array(B.length);
+    B.forEach((b,i)=>{let p,r;if(b.p<0){p=b.pos.slice();r=[1,0,0,0]}else{p=add(xp[b.p],qv(xq[b.p],b.pos));r=xq[b.p].slice()}
+      for(const j of b.j){const a=q[j.n]||0;if(!a)continue;const anc=add(p,qv(r,j.pos));r=qm(r,aa(j.ax,a));p=sub(anc,qv(r,j.pos))}xp[i]=p;xq[i]=r});return{xp,xq}}
+  const site=(M,F,n)=>{const s=M.d.sites[n];return add(F.xp[s[0]],qv(F.xq[s[0]],s[1]))};
+  // contorno 2D em volta de um círculo de raio r na origem (caminho mais curto do lado escolhido)
+  function wrap2(a,b,r,s){const da=Math.hypot(...a),db=Math.hypot(...b);if(da<=r*1.0001||db<=r*1.0001)return null;
+    const fa=Math.atan2(a[1],a[0]),fb=Math.atan2(b[1],b[0]),la=Math.acos(r/da),lb=Math.acos(r/db),T=Math.PI*2,nz=x=>((x%T)+T)%T;
+    const opt=[1,-1].map(sg=>{const ta=fa+sg*la,tb=fb-sg*lb,dl=sg>0?nz(tb-ta):nz(ta-tb);return{sg,ta,tb,dl,len:Math.sqrt(da*da-r*r)+Math.sqrt(db*db-r*r)+r*dl,mid:ta+sg*dl/2}});
+    // a reta atravessa o círculo?
+    const ab=[b[0]-a[0],b[1]-a[1]],t=Math.max(0,Math.min(1,-(a[0]*ab[0]+a[1]*ab[1])/((ab[0]*ab[0]+ab[1]*ab[1])||1e-12))),cl=[a[0]+ab[0]*t,a[1]+ab[1]*t],hit=Math.hypot(...cl)<r;
+    let o;if(s&&Math.hypot(...s)>1e-9){const sa=Math.atan2(s[1],s[0]);o=opt.reduce((x,y)=>Math.cos(x.mid-sa)>Math.cos(y.mid-sa)?x:y);
+      if(!hit&&cl[0]*s[0]+cl[1]*s[1]>=0)return null}else{if(!hit)return null;o=opt[0].len<opt[1].len?opt[0]:opt[1]}
+    if(o.dl>Math.PI*1.5)return null;return o}
+  // contorno de um trecho p0→p1 por uma superfície; devolve pontos intermediários (mundo) ou []
+  function wrapSeg(M,F,wn,ss,p0,p1,nArc){const w=M.d.wraps[wn],bi=w.b,cq=qm(F.xq[bi],w.q),c=add(F.xp[bi],qv(F.xq[bi],w.pos)),ic=qc(cq),r=w.s[0];
+    const L=p=>qv(ic,sub(p,c)),Wd=p=>add(c,qv(cq,p)),a=L(p0),b=L(p1),sl=ss?L(site(M,F,ss)):null;
+    if(w.t==='cylinder'){const o=wrap2([a[0],a[1]],[b[0],b[1]],r,sl?[sl[0],sl[1]]:null);if(!o)return[];
+      const l1=Math.sqrt(Math.max(0,a[0]*a[0]+a[1]*a[1]-r*r)),l2=Math.sqrt(Math.max(0,b[0]*b[0]+b[1]*b[1]-r*r)),tot=l1+l2+r*o.dl,zAt=u=>a[2]+(b[2]-a[2])*u/tot,pts=[];
+      for(let k=0;k<=nArc;k++){const th=o.ta+o.sg*o.dl*k/nArc,u=l1+r*o.dl*k/nArc;pts.push(Wd([r*Math.cos(th),r*Math.sin(th),zAt(u)]))}return pts}
+    // esfera: plano pelo centro, p0 e p1 (ou o sidesite, se alinhados)
+    let u=nrm(a),wv=crs(a,b);if(Math.hypot(...wv)<1e-9){if(!sl)return[];wv=crs(a,sl)}wv=nrm(wv);let v=crs(wv,u);
+    const o=wrap2([dot(a,u),dot(a,v)],[dot(b,u),dot(b,v)],r,sl?[dot(sl,u),dot(sl,v)]:null);if(!o)return[];const pts=[];
+    for(let k=0;k<=nArc;k++){const th=o.ta+o.sg*o.dl*k/nArc;pts.push(Wd(add(sc(u,r*Math.cos(th)),sc(v,r*Math.sin(th)))))}return pts}
+  function path(M,F,m,nArc=0){const P=[],el=m.path;
+    for(let i=0;i<el.length;i++){const e=el[i];if(e[0]==='s'){P.push(site(M,F,e[1]));continue}
+      const nx=el.slice(i+1).find(x=>x[0]==='s');if(!P.length||!nx)continue;const w=wrapSeg(M,F,e[1],e[2],P[P.length-1],site(M,F,nx[1]),Math.max(2,nArc));for(const p of w)P.push(p)}
+    let L=0;for(let i=1;i<P.length;i++)L+=dist(P[i-1],P[i]);return{L,P}}
+  const len=(M,q,m)=>path(M,fk(M,q),m,6).L;
+  function arm(M,q,m,jn,h=0.005){const q1={...q},q2={...q};q1[jn]=(q[jn]||0)+h;q2[jn]=(q[jn]||0)-h;return-(len(M,q1,m)-len(M,q2,m))/(2*h)}
+  return{make,fk,site,path,len,arm,qv,add,sub,dist,nrm,dot,crs}})();
+// ================= LABORATÓRIO (Fase 2): MyoHand — ossos, músculos, comprimentos e braços de momento (SIMULADO) =================
+const MYO={st:0,M:null,q:{},L0:{},sel:'FDP2',lastT:0,ref:null,refUser:null,sign:{},T:null};
+const MYO_PT={FDS:'Flexor superficial dos dedos',FDP:'Flexor profundo dos dedos',EDC:'Extensor dos dedos',EDM:'Extensor do dedo mínimo',EIP:'Extensor do indicador',EPL:'Extensor longo do polegar',EPB:'Extensor curto do polegar',FPL:'Flexor longo do polegar',APL:'Abdutor longo do polegar',OP:'Oponente do polegar',RI:'Interósseo (banda radial)',LU_RB:'Lumbrical (banda radial)',UI_UB:'Interósseo (banda ulnar)',ECRL:'Extensor radial longo do carpo',ECRB:'Extensor radial curto do carpo',ECU:'Extensor ulnar do carpo',FCR:'Flexor radial do carpo',FCU:'Flexor ulnar do carpo',PL:'Palmar longo',PT:'Pronador redondo',PQ:'Pronador quadrado'};
+const MYO_DEDO={2:'indicador',3:'médio',4:'anelar',5:'mínimo'};
+function myoNome(n){const m=n.match(/^([A-Z_]+?)(\d)?$/);const b=m?m[1]:n,d=m&&m[2];return (MYO_PT[b]||n)+(d?` — ${MYO_DEDO[d]}`:'')+` (${n})`}
+function myoJNome(j){const m=j.match(/^(mcp|pm|md)(\d)_(flexion|abduction)/);if(m)return `${{mcp:'MCP',pm:'PIP',md:'DIP'}[m[1]]} ${MYO_DEDO[m[2]]} — ${m[3]==='flexion'?'flexão':'abdução'}`;
+  return {cmc_flexion:'CMC polegar — flexão',cmc_abduction:'CMC polegar — abdução',mp_flexion_r:'MCP polegar — flexão',ip_flexion_r:'IP polegar — flexão',flexion_r:'Punho — flexão',deviation_r:'Punho — desvio',pro_sup_r:'Pronação/supinação',elbow_flexion_r:'Cotovelo'}[j]||j}
+const myoJ=(M,re)=>Object.keys(M.jn).find(n=>re.test(n));
+async function myoInit(){if(MYO.st)return;MYO.st=1;$('myoMsg').textContent='Carregando o modelo MyoHand…';
+  try{let d=null;for(const u of['modelos/myohand/myohand.json','https://cdn.jsdelivr.net/gh/pataradaniel22-ctrl/mao-ao-vivo@main/modelos/myohand/myohand.json']){try{const r=await fetch(u);if(r.ok){d=await r.json();break}}catch(e){}}
+    if(!d)throw new Error('não consegui baixar o modelo');const M=MYOE.make(d);MYO.M=M;MYO.ms=Object.fromEntries(d.muscles.map(m=>[m.n,m]));
+    // mapeamento dos ângulos do Laboratório → juntas do modelo, com o sinal descoberto pela própria cinemática do modelo
+    const F0=MYOE.fk(M,{}),bp=n=>F0.xp[d.bodies.findIndex(b=>b.n===n)],bi=n=>d.bodies.findIndex(b=>b.n===n);
+    const disp=(jn,body,a=0.25)=>{const F=MYOE.fk(M,{[jn]:a});return MYOE.sub(F.xp[bi(body)],F0.xp[bi(body)])};
+    const radial=MYOE.nrm(MYOE.sub(bp('secondmc_r'),bp('fifthmc_r'))),pd=MYOE.nrm(disp(myoJ(M,/^mcp2_flexion/),'distph2_r',0.4));
+    const map=[];for(const k of[2,3,4,5]){const i=k-1;map.push({lab:i+':MCP',j:myoJ(M,new RegExp(`^mcp${k}_flexion`)),s:1},{lab:i+':PIP',j:myoJ(M,new RegExp(`^pm${k}_flexion`)),s:1},{lab:i+':DIP',j:myoJ(M,new RegExp(`^md${k}_flexion`)),s:1});
+      const ja=myoJ(M,new RegExp(`^mcp${k}_abduction`)),sAb=Math.sign(MYOE.dot(disp(ja,`distph${k}_r`),radial))||1;map.push({lab:i+':Abdução',j:ja,s:sAb*(i>=3?-1:1)})}
+    const tip='distal_thumb_r',sP=v=>Math.sign(MYOE.dot(v,pd))||1;
+    map.push({lab:'0:CMC abd. palmar',j:'cmc_abduction',s:sP(disp('cmc_abduction',tip))},{lab:'0:CMC abd. radial',j:'cmc_flexion',s:Math.sign(MYOE.dot(disp('cmc_flexion',tip),radial))||1},
+      {lab:'0:MCP',j:'mp_flexion_r',s:sP(disp('mp_flexion_r',tip))},{lab:'0:IP',j:'ip_flexion_r',s:sP(disp('ip_flexion_r',tip))});
+    MYO.map=map.filter(x=>x.j);
+    // ângulos "do modelo em repouso" medidos com as MESMAS fórmulas do Laboratório (a referência da conversão)
+    MYO.ref=myoLabAnglesOf(MYOE.fk(M,{}),d);
+    for(const m of d.muscles)MYO.L0[m.n]=MYOE.len(M,{},m);
+    $('myoMus').innerHTML=d.muscles.map(m=>`<option value="${m.n}">${myoNome(m.n)}</option>`).sort().join('');$('myoMus').value=MYO.sel;
+    await myoScene(d);MYO.st=2;$('myoMsg').textContent='';myoUpdate(true)}catch(e){MYO.st=-1;$('myoMsg').textContent='⚠️ '+(e.message||e);console.warn(e)}}
+// 21 pontos equivalentes no modelo (para aplicar as mesmas fórmulas): punho, CMC/MCP/IP/ponta do polegar, MCP/PIP/DIP/ponta dos dedos
+function myoLabAnglesOf(F,d){const P=n=>F.xp[d.bodies.findIndex(b=>b.n===n)],ext=(a,b,k)=>{const pa=P(a),pb=P(b);return MYOE.add(pb,MYOE.sub(pb,pa).map(x=>x*k))};
+  const pts=[P('lunate_r'),P('firstmc_r'),P('proximal_thumb_r'),P('distal_thumb_r'),ext('proximal_thumb_r','distal_thumb_r',0.8)];
+  for(const k of[2,3,4,5])pts.push(P(`${k}proxph_r`),P(`midph${k}_r`),P(`distph${k}_r`),ext(`midph${k}_r`,`distph${k}_r`,0.75));
+  return labAngles(pts.map(p=>({x:p[0],y:p[1],z:p[2]})),'direita').a}
+function myoQfrom(ang){const M=MYO.M,q={},warn=[],ref=MYO.refUser||MYO.ref;
+  for(const x of MYO.map){const v=ang[x.lab];if(v===undefined||v===null)continue;const jt=M.joints[M.jn[x.j]],raw=x.s*(v-(ref[x.lab]||0))*Math.PI/180,lo=jt.r[0],hi=jt.r[1];
+    if(raw<lo-0.09||raw>hi+0.09)warn.push(`${myoJNome(x.j)}: ${Math.round(raw*180/Math.PI)}° fora da amplitude do modelo (${Math.round(lo*180/Math.PI)}° a ${Math.round(hi*180/Math.PI)}°)`);q[x.j]=Math.max(lo,Math.min(hi,raw))}
+  return{q,warn}}
+async function myoScene(d){const T=MYO.T=await import('three');const cv=$('myoCv'),ren=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:true});ren.setPixelRatio(Math.min(2,devicePixelRatio||1));MYO.ren=ren;
+  const sc=new T.Scene();sc.add(new T.HemisphereLight(0xffffff,0x445566,1.1));const dl=new T.DirectionalLight(0xffffff,1.4);dl.position.set(0.3,0.5,1);sc.add(dl);MYO.sc=sc;
+  const root=new T.Group();sc.add(root);MYO.root=root;MYO.bg=d.bodies.map(()=>{const g=new T.Group();root.add(g);return g});
+  const bm=new T.MeshStandardMaterial({color:0xe9dfc8,roughness:0.6,transparent:true,opacity:1,side:T.DoubleSide});MYO.bm=bm;
+  const b64=(s,T2)=>{const bin=atob(s),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new T2(u.buffer)};
+  d.bodies.forEach((b,i)=>{for(const mn of b.mesh){const m=d.meshes[mn];if(!m)continue;const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(b64(m.v,Float32Array),3));g.setIndex(new T.BufferAttribute(b64(m.i,m.i32?Uint32Array:Uint16Array),1));g.computeVertexNormals();const me=new T.Mesh(g,bm);me.userData.osso=b.n;MYO.bg[i].add(me)}});
+  MYO.tubes={};MYO.cam=new T.PerspectiveCamera(30,1,0.005,5);
+  // enquadra a mão (do rádio distal às pontas)
+  const F=MYOE.fk(MYO.M,{}),idx=n=>d.bodies.findIndex(b=>b.n===n),c=F.xp[idx('3proxph_r')].map((v,k)=>(v+F.xp[idx('capitate_r')][k])/2);MYO.tgt=new T.Vector3(...c);MYO.rad=0.2;MYO.yaw=0.6;MYO.pit=0.25;
+  // girar arrastando, zoom com a roda, clique escolhe músculo
+  let drag=null;cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,moved:false};cv.setPointerCapture(e.pointerId)});
+  cv.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>3)drag.moved=true;MYO.yaw-=dx*0.01;MYO.pit=Math.max(-1.4,Math.min(1.4,MYO.pit+dy*0.01));drag.x=e.clientX;drag.y=e.clientY;myoRender()});
+  cv.addEventListener('pointerup',e=>{if(drag&&!drag.moved)myoPick(e);drag=null});
+  cv.addEventListener('wheel',e=>{e.preventDefault();MYO.rad=Math.max(0.06,Math.min(1.2,MYO.rad*(e.deltaY>0?1.1:0.9)));myoRender()},{passive:false});
+  cv.addEventListener('dblclick',()=>{MYO.rad=0.2;MYO.yaw=0.6;MYO.pit=0.25;myoRender()})}
+function myoPick(e){const T=MYO.T,cv=$('myoCv'),r=cv.getBoundingClientRect(),ray=new T.Raycaster();ray.setFromCamera(new T.Vector2((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1),MYO.cam);
+  const hit=ray.intersectObjects(Object.values(MYO.tubes).filter(o=>o.visible),false)[0]||ray.intersectObjects(MYO.root.children,true).find(h=>h.object.userData.osso);
+  if(hit&&hit.object.userData.musc){MYO.sel=hit.object.userData.musc;$('myoMus').value=MYO.sel;myoUpdate(true)}else if(hit&&hit.object.userData.osso){$('myoPickMsg').textContent='Osso: '+hit.object.userData.osso.replace(/_r$/,'')}}
+function myoRender(){if(MYO.st!==2)return;const T=MYO.T,cv=$('myoCv'),W=cv.clientWidth,H=cv.clientHeight;if(!W)return;const ren=MYO.ren;if(ren.domElement.width!==Math.round(W*ren.getPixelRatio()))ren.setSize(W,H,false);
+  MYO.cam.aspect=W/H;MYO.cam.updateProjectionMatrix();const t=MYO.tgt,R=MYO.rad;MYO.cam.position.set(t.x+R*Math.cos(MYO.pit)*Math.sin(MYO.yaw),t.y+R*Math.sin(MYO.pit),t.z+R*Math.cos(MYO.pit)*Math.cos(MYO.yaw));MYO.cam.lookAt(t);ren.render(MYO.sc,MYO.cam)}
+function myoUpdate(force){if(MYO.st!==2)return;const now=performance.now();if(!force&&now-MYO.lastT<66)return;MYO.lastT=now;const T=MYO.T,M=MYO.M,d=M.d,S=labSel(),h=LAB.hands[S.nm];
+  const ang=LAB.view?LAB.view.ang:(h&&h.cur?h.cur.a:null);const {q,warn}=ang?myoQfrom(ang):{q:{},warn:[]};MYO.q=q;
+  MYO.root.scale.x=S.nm==='esquerda'?-1:1;const F=MYOE.fk(M,q);d.bodies.forEach((b,i)=>{MYO.bg[i].position.set(...F.xp[i]);const x=F.xq[i];MYO.bg[i].quaternion.set(x[1],x[2],x[3],x[0])});
+  const mode=$('myoMode').value,showM=mode!=='ossos',showB=mode!=='musculos';MYO.bm.opacity=mode==='transp'?0.25:+$('myoOpB').value;MYO.bm.depthWrite=MYO.bm.opacity>0.95;MYO.bg.forEach(g=>g.visible=showB);
+  for(const m of d.muscles){const p=MYOE.path(M,F,m,6),L=p.L,dl=(L-MYO.L0[m.n])/MYO.L0[m.n],sel=m.n===MYO.sel;let tb=MYO.tubes[m.n];
+    if(tb){tb.geometry.dispose()}else{tb=new T.Mesh(new T.BufferGeometry(),new T.MeshStandardMaterial({roughness:0.5,transparent:true}));tb.userData.musc=m.n;MYO.root.add(tb);MYO.tubes[m.n]=tb}
+    const pts=p.P.map(v=>new T.Vector3(...v));tb.geometry=new T.TubeGeometry(new T.CatmullRomCurve3(pts,false,'centripetal'),Math.max(8,pts.length*4),sel?0.0022:0.0013,6,false);
+    const k=Math.max(-1,Math.min(1,dl/0.08));tb.material.color.setRGB(sel?1:0.55+0.45*Math.max(0,k),sel?0.85:0.35+0.25*(1-Math.abs(k)),sel?0.1:0.55+0.45*Math.max(0,-k));tb.material.opacity=+$('myoOpM').value;tb.visible=showM;m._L=L}
+  myoRender();
+  // painel do músculo escolhido
+  const mu=MYO.ms[MYO.sel],L=mu._L,L0=MYO.L0[mu.n],js=Object.keys(M.jn).filter(j=>!/elbow|shoulder|elv|acromio|sterno|unrot/.test(j));
+  const arms=js.map(j=>[j,MYOE.arm(M,q,mu,j)]).filter(x=>Math.abs(x[1])>0.0003).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]));
+  $('myoInfo').innerHTML=`<b>${myoNome(mu.n)}</b> <span class="labTag sim">simulado</span><br>Comprimento musculotendíneo: <b>${L_fmt(L*1000,1)} mm</b> · em repouso ${L_fmt(L0*1000,1)} mm · excursão <b>${L_fmt((L-L0)*1000,1)} mm</b> (${L_fmt(100*(L-L0)/L0,1)}%)
+    <table class="labT"><tr><th>Braço de momento</th><th>mm</th><th>efeito do encurtamento</th></tr>${arms.map(([j,r])=>`<tr><td>${myoJNome(j)}</td><td>${L_fmt(r*1000,1)}</td><td>${r>0?'gira no sentido + da junta':'gira no sentido − da junta'}</td></tr>`).join('')||'<tr><td colspan="3">não cruza as juntas da mão</td></tr>'}</table>`;
+  // agonistas/antagonistas potenciais da articulação escolhida no Laboratório
+  const mp=MYO.map.find(x=>x.lab===S.key);if(mp){const rs=d.muscles.map(m=>[m.n,MYOE.arm(M,q,m,mp.j)*mp.s]).filter(x=>Math.abs(x[1])>0.0008).sort((a,b)=>b[1]-a[1]);const lab=S.j==='Abdução'?'abdução':(S.j.startsWith('CMC')?S.j:'flexão');
+    $('myoAgo').innerHTML=`<b>${LABF[S.f].n} — ${S.j}</b> (${myoJNome(mp.j)}) <span class="labTag sim">simulado</span><br>Potenciais agonistas da ${lab}: ${rs.filter(x=>x[1]>0).map(x=>`${x[0]} ${L_fmt(x[1]*1000,1)} mm`).join(' · ')||'—'}<br>Potenciais antagonistas: ${rs.filter(x=>x[1]<0).map(x=>`${x[0]} ${L_fmt(x[1]*1000,1)} mm`).join(' · ')||'—'}`}else $('myoAgo').textContent='Escolha uma articulação no Laboratório.';
+  $('myoWarn').innerHTML=warn.length?'⚠️ '+warn.join('<br>⚠️ '):'Nenhuma articulação fora da amplitude do modelo.'}
+$('myoOpen').addEventListener('click',()=>{$('myoBody').classList.remove('hide');$('myoOpen').classList.add('hide');myoInit()});
+for(const id of['myoMode','myoOpB','myoOpM'])$(id).addEventListener('input',()=>myoUpdate(true));
+$('myoMus').addEventListener('change',()=>{MYO.sel=$('myoMus').value;myoUpdate(true)});
+$('myoCal').addEventListener('click',()=>{const S=labSel(),h=LAB.hands[S.nm];if(!h||!h.cur){$('myoMsg').textContent='Mostre a mão para a câmera primeiro.';return}MYO.refUser={...h.cur.a};$('myoMsg').textContent='Postura neutra registrada: esta posição agora vale como "dedos retos" no modelo.';myoUpdate(true)});
+$('myoCalOff').addEventListener('click',()=>{MYO.refUser=null;$('myoMsg').textContent='Usando a referência do próprio modelo.';myoUpdate(true)});
 
 // ---------- modo celular / tablet ----------
 (function mobInit(){if(!MOB)return;const B=document.body;B.classList.add('mob');

@@ -1,0 +1,4 @@
+MyoHand (myo_sim, MyoHub) - licenca Apache 2.0 - https://github.com/MyoHub/myo_sim
+Convertido de myoarm_r_chain.xml / myoarm_r_tendon.xml / myoarm_r_muscle.xml: corpos do umero para baixo,
+39 musculos da mao e punho, superficies de contorno e malhas dos ossos simplificadas.
+Modelo de referencia: MoBL (Holzbaur et al., 2005) e 2nd-Hand.
