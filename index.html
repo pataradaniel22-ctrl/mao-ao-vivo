@@ -398,7 +398,7 @@ body.mob .hp .row{flex-wrap:wrap}
         <small class="hint" id="vcHelp">No PC: instale uma vez o <b>INSTALAR_CAMERA_VIRTUAL.cmd</b>, clique em <b>Ligar câmera virtual</b> e, no Meet/Zoom, escolha a câmera <b>"Mao ao vivo"</b>. Não precisa de OBS.</small>
       </div>
       <div><b>Mão 3D realista</b> <small class="hint">modelo 3D articulado (25 ossos) que segue sua mão, com luz e reflexos reais</small>
-        <label>Material / luva<select id="fx3dSkin"><option value="none">desligada</option><option value="pele">🖐️ Pele humana</option><option value="latex">🧪 Luva cirúrgica (nitrílica)</option><option value="couro">🏍️ Luva de couro (moto)</option><option value="la">🧶 Luva de lã</option><option value="goleiro">🧤 Luva de goleiro</option><option value="boxe">🥊 Luva de boxe</option><option value="ouro">🥇 Ouro polido</option><option value="cromo">🪞 Cromo espelhado</option><option value="titanio">🤖 Titânio escovado (robô)</option><option value="marmore">🗿 Estátua de mármore</option></select></label>
+        <label>Material / luva<select id="fx3dSkin"><option value="none">desligada</option><option value="pele">🖐️ Pele humana</option><option value="latex">🧪 Luva cirúrgica (nitrílica)</option><option value="couro">🏍️ Luva de couro (moto)</option><option value="la">🧶 Luva de lã</option><option value="goleiro">🧤 Luva de goleiro</option><option value="boxe">🥊 Luva de boxe</option><option value="ouro">🥇 Ouro polido</option><option value="cromo">🪞 Cromo espelhado</option><option value="robo_grafite">🦾 Robótica grafite (linhas azuis)</option><option value="robo_branco">🦾 Robótica branca (linhas laranja)</option><option value="robo_azul">🦾 Robótica azul-cobalto (linhas brancas)</option><option value="titanio">🤖 Titânio escovado (robô)</option><option value="marmore">🗿 Estátua de mármore</option></select></label>
         <div class="row" style="gap:8px;align-items:center;margin-top:4px"><button id="fx3dPrev" type="button">👁 Prévia sem câmera</button><label class="chk" style="margin:0"><input type="checkbox" id="fx3dFlip"> inverter lado do modelo</label></div>
         <label>Espessura da mão 3D (− mais fina, + mais grossa) <input type="range" id="fx3dThick" min="-2" max="3" step="0.1" value="0"></label>
         <label class="chk"><input type="checkbox" id="fx3dHide" checked> esconder a mão de verdade atrás da 3D (aprende o fundo sozinho; fica melhor depois de mexer a mão pela tela)</label><small class="hint" id="fx3dSide"></small>
@@ -664,7 +664,7 @@ body.mob .hp .row{flex-wrap:wrap}
 <script>
 // modo celular/tablet: abre direto no app da mão (?mao força; ?pc desliga)
 var MOB=(()=>{const q=new URLSearchParams(location.search);if(q.has('pc'))return false;if(q.has('mao')||q.has('saida'))return true;const touchOnly=matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches,ipad=/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1;return touchOnly||ipad||matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<=1024})();
-var APPV='08/12 22:45';
+var APPV='08/12 23:00';
 var SAIDA=new URLSearchParams(location.search).has('saida');
 var MOBS={facing:'user',wake:null,fill:true};
 // no celular só 2 detectores (1 e 2 mãos) são criados; este invólucro garante tempos sempre crescentes quando o mesmo detector é usado duas vezes no quadro
@@ -2611,6 +2611,10 @@ const R3MAT={
   cromo:{n:'🪞 Cromo espelhado',c:'#f3f5f8',r:0.05,m:1,env:1.6},
   titanio:{n:'🤖 Titânio escovado (robô)',c:'#8d949d',r:0.33,m:0.95,bump:0.25,freq:1400,env:1.2,c2:'#3c4149',r2:0.5},
   marmore:{n:'🗿 Estátua de mármore',c:'#ebe7df',r:0.35,cc:0.3,ccr:0.25,bump:0.25,freq:60},
+  // luvas robóticas (desenho original): placas brilhantes, juntas escuras nas dobras e linhas de energia acesas
+  robo_grafite:{n:'🦾 Robótica grafite (linhas azuis)',c:'#2b3038',r:0.26,m:0.85,cc:1,ccr:0.04,env:1.35,infl:0.0012,robo:'#36d8ff',glow:3.2,rings:1},
+  robo_branco:{n:'🦾 Robótica branca (linhas laranja)',c:'#eceff2',r:0.3,m:0.15,cc:1,ccr:0.03,env:1.1,infl:0.0012,robo:'#ff7a1a',glow:2.6,rings:1},
+  robo_azul:{n:'🦾 Robótica azul-cobalto (linhas brancas)',c:'#1c3da6',r:0.24,m:0.75,cc:1,ccr:0.04,env:1.3,infl:0.0012,robo:'#eaf4ff',glow:2.2,rings:1},
 };
 function r3On(){return fxEl('fx3dSkin').value!=='none'&&R3.st===2}
 function r3Init(){if(R3.p)return R3.p;R3.st=1;r3Msg('carregando o modelo 3D…');
@@ -2656,25 +2660,26 @@ function r3Chir(L){const T=R3.T,n=new T.Vector3().subVectors(L[5],L[0]).cross(ne
 function r3Mat(md,key){if(md.mat[key])return md.mat[key];const T=R3.T,pr=R3MAT[key],I=md.info;
   const m=new T.MeshPhysicalMaterial({color:pr.c,roughness:pr.r,metalness:pr.m||0,clearcoat:pr.cc||0,clearcoatRoughness:pr.ccr??0.3,sheen:pr.sh||0,sheenColor:new T.Color(pr.shc||'#ffffff'),sheenRoughness:pr.shr??0.6,envMapIntensity:pr.env??1,transparent:!!pr.op,opacity:pr.op||1});
   const U={uInfl:{value:0},uPalmN:{value:I.palmN},uAxis:{value:I.axis},uWrist:{value:I.wristL},uTwo:{value:pr.c2?1:0},uCol2:{value:new T.Color(pr.c2||'#000000')},uRough2:{value:pr.r2??pr.r},
-    uCuff:{value:pr.cuff?1:0},uCuffCol:{value:new T.Color(pr.cuff||'#000000')},uCuffLen:{value:(pr.cuffL||0.03)*I.unit},uBump:{value:pr.bump||0},uFreq:{value:(pr.freq||100)/I.unit}};
+    uCuff:{value:pr.cuff?1:0},uCuffCol:{value:new T.Color(pr.cuff||'#000000')},uCuffLen:{value:(pr.cuffL||0.03)*I.unit},uBump:{value:pr.bump||0},uFreq:{value:(pr.freq||100)/I.unit},uRobo:{value:pr.robo?1:0},uSeamCol:{value:new T.Color(pr.robo||'#000000')},uGlow:{value:pr.glow||0},uRing:{value:(pr.rings?1:0)},uRingF:{value:55/I.unit},uTime:{value:0},uPC:{value:I.wristL.clone().add(I.axis.clone().multiplyScalar(md.len*I.unit*0.45))},uPR:{value:md.len*I.unit*0.55},uKn:{value:md.len*I.unit*0.93}};
   m.userData.U=U;m.userData.infl=pr.infl||0;
   m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);
-    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uInfl;uniform vec3 uPalmN;uniform vec3 uAxis;uniform vec3 uWrist;varying float vPalm;varying float vCuff;varying vec3 vObj;')
-      .replace('#include <begin_vertex>','#include <begin_vertex>\nvPalm=dot(normalize(normal),uPalmN);vCuff=dot(position-uWrist,uAxis);vObj=position;')
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uInfl;uniform vec3 uPalmN;uniform vec3 uAxis;uniform vec3 uWrist;varying float vPalm;varying float vCuff;varying vec3 vObj;varying float vSeam;')
+      .replace('#include <begin_vertex>','#include <begin_vertex>\nvPalm=dot(normalize(normal),uPalmN);vCuff=dot(position-uWrist,uAxis);vObj=position;\n#ifdef USE_SKINNING\nvSeam=max(max(skinWeight.x,skinWeight.y),max(skinWeight.z,skinWeight.w));\n#else\nvSeam=1.0;\n#endif')
       .replace('#include <skinning_vertex>','#include <skinning_vertex>\ntransformed+=normalize(objectNormal)*uInfl*(1.0+0.5*max(0.0,-vPalm));');
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
-uniform float uTwo;uniform vec3 uCol2;uniform float uRough2;uniform float uCuff;uniform vec3 uCuffCol;uniform float uCuffLen;uniform float uBump;uniform float uFreq;varying float vPalm;varying float vCuff;varying vec3 vObj;
+uniform float uTwo;uniform vec3 uCol2;uniform float uRough2;uniform float uCuff;uniform vec3 uCuffCol;uniform float uCuffLen;uniform float uBump;uniform float uFreq;uniform float uRobo;uniform vec3 uSeamCol;uniform float uGlow;uniform float uRing;uniform float uRingF;uniform float uTime;uniform vec3 uPC;uniform float uPR;uniform float uKn;varying float vPalm;varying float vCuff;varying vec3 vObj;varying float vSeam;
 float r3h(vec3 p){p=fract(p*0.3183099+0.1);p*=17.0;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float r3n(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.0-2.0*f);return mix(mix(mix(r3h(i),r3h(i+vec3(1,0,0)),f.x),mix(r3h(i+vec3(0,1,0)),r3h(i+vec3(1,1,0)),f.x),f.y),mix(mix(r3h(i+vec3(0,0,1)),r3h(i+vec3(1,0,1)),f.x),mix(r3h(i+vec3(0,1,1)),r3h(i+vec3(1,1,1)),f.x),f.y),f.z);}`)
-      .replace('#include <color_fragment>','#include <color_fragment>\nfloat palmW=smoothstep(-0.1,0.3,vPalm)*uTwo;diffuseColor.rgb=mix(diffuseColor.rgb,uCol2,palmW);float cuffW=uCuff*(1.0-smoothstep(uCuffLen*0.85,uCuffLen,vCuff));diffuseColor.rgb=mix(diffuseColor.rgb,uCuffCol,cuffW);')
-      .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,uRough2,palmW);')
+      .replace('#include <color_fragment>','#include <color_fragment>\nfloat palmW=smoothstep(-0.1,0.3,vPalm)*uTwo;diffuseColor.rgb=mix(diffuseColor.rgb,uCol2,palmW);float cuffW=uCuff*(1.0-smoothstep(uCuffLen*0.85,uCuffLen,vCuff));diffuseColor.rgb=mix(diffuseColor.rgb,uCuffCol,cuffW);\nfloat seam=0.0,seamLine=0.0,ring=0.0;if(uRobo>0.0){float inPalm=1.0-smoothstep(uPR*0.85,uPR*1.05,length(vObj-uPC));seam=(1.0-smoothstep(0.6,0.78,vSeam))*(1.0-inPalm);seamLine=smoothstep(0.44,0.52,vSeam)*(1.0-smoothstep(0.52,0.62,vSeam))*(1.0-inPalm);float kd=abs(vCuff-uKn)/uKn;seamLine=max(seamLine,(1.0-smoothstep(0.012,0.025,kd))*inPalm);seam=max(seam,(1.0-smoothstep(0.02,0.04,kd))*inPalm*0.9);float rr=fract(vCuff*uRingF);ring=uRing*(smoothstep(0.0,0.04,rr)*(1.0-smoothstep(0.06,0.1,rr)))*smoothstep(0.0,0.2,-vCuff+0.0001);diffuseColor.rgb*=mix(1.0,0.07,max(seam,ring*0.8));}')
+      .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,uRough2,palmW);roughnessFactor=mix(roughnessFactor,0.7,seam*uRobo);')
+      .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\nif(uRobo>0.0){float pulse=0.8+0.2*sin(uTime*3.0+vCuff*uRingF*0.6);totalEmissiveRadiance+=uSeamCol*uGlow*pulse*(seamLine+ring*0.35);}')
       .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nif(uBump>0.0){vec3 q=vObj*uFreq;float e=0.35;float n0=r3n(q)+0.5*r3n(q*2.3);vec3 g=vec3(r3n(q+vec3(e,0,0))+0.5*r3n((q+vec3(e,0,0))*2.3)-n0,r3n(q+vec3(0,e,0))+0.5*r3n((q+vec3(0,e,0))*2.3)-n0,r3n(q+vec3(0,0,e))+0.5*r3n((q+vec3(0,0,e))*2.3)-n0)/e;g=mat3(viewMatrix)*g;normal=normalize(normal-uBump*(g-dot(g,normal)*normal));}')};
   m.customProgramCacheKey=()=>'r3'+key;return md.mat[key]=m}
 // aplica a pose: L = 21 pontos em pixels (y para cima, z para a câmera)
 function r3Pose(md,L,key){const T=R3.T,P=r3Pos25(L,md.ratio),F=r3Frames(P),s=P[0].distanceTo(P[11])/md.len,M=new T.Matrix4(),inv=new T.Matrix4(),q=new T.Quaternion(),sv=new T.Vector3();
   const kk=P.map((p,j)=>R3CH[j]>=0&&md.rl[j]>1e-6?clamp(p.distanceTo(P[R3CH[j]])/md.rl[j],s*0.65,s*1.6):0);for(let j=1;j<25;j++)if(!kk[j])kk[j]=kk[j-1]||s;kk[0]=s;
   md.bones.forEach((b,j)=>{q.copy(F[j]).multiply(md.off[j]);const k=kk[j]*md.rs[j];M.compose(P[j],q,sv.set(k,k,k));b.parent.updateWorldMatrix(true,false);inv.copy(b.parent.matrixWorld).invert();M.premultiply(inv);M.decompose(b.position,b.quaternion,b.scale);b.updateMatrixWorld(true)});
-  const m=r3Mat(md,key);if(md.mesh.material!==m)md.mesh.material=m;m.userData.U.uInfl.value=(m.userData.infl+0.003*(+(fxEl('fx3dThick')?.value??1)))*md.info.unit*s;md.root.visible=true}
+  const m=r3Mat(md,key);if(md.mesh.material!==m)md.mesh.material=m;m.userData.U.uTime.value=performance.now()/1000;m.userData.U.uInfl.value=(m.userData.infl+0.003*(+(fxEl('fx3dThick')?.value??1)))*md.info.unit*s;md.root.visible=true}
 // pose de demonstração: mão de frente, girando e abrindo/fechando os dedos
 function r3Demo(md,W,Hh,t){const T=R3.T,L=md.L.map(p=>p.clone()),n=md.palm,a=new T.Vector3().subVectors(L[17],L[5]).normalize(),flex=(Math.sin(t*1.4)*0.5+0.5)*0.55;
   for(let f=0;f<4;f++){const b=5+4*f;for(let k=0;k<3;k++){const piv=L[b+k].clone();let ang=flex;const tq=new T.Quaternion().setFromAxisAngle(a,ang),test=new T.Vector3().subVectors(L[b+3],piv).applyQuaternion(tq);if(test.dot(n)<new T.Vector3().subVectors(L[b+3],piv).dot(n))tq.setFromAxisAngle(a,-ang);for(let i=k+1;i<4;i++)L[b+i].sub(piv).applyQuaternion(tq).add(piv)}}
