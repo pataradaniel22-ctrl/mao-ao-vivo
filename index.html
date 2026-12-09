@@ -156,6 +156,8 @@ body.mob #hFull{display:none}
 /* modo câmera virtual (?saida): só o vídeo com efeitos; controles aparecem ao mexer o mouse */
 body.saida .hstage .cam .tag,body.saida #mCam,body.saida #mTab{display:none!important}
 body.saida{cursor:none}body.saida:not(.mhide){cursor:auto}
+.labTag{display:inline-block;font-size:11px;font-weight:700;border-radius:999px;padding:1px 8px;margin-left:2px;vertical-align:1px}.labTag.med{background:#dbeafe;color:#1e40af}.labTag.calc{background:#dcfce7;color:#166534}.labTag.sim{background:#ede9fe;color:#5b21b6}
+.labT{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:4px}.labT th,.labT td{padding:3px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.labT th:first-child,.labT td:first-child{text-align:left}.labT tr.sel td{background:color-mix(in srgb,var(--accent,#3b82f6) 12%,transparent)}
 /* ---------- modo celular / tablet (app da mão): câmera na tela toda, controles flutuantes e retráteis ---------- */
 #mBar,#mTab,#mSheet .mHead{display:none}
 body.mob{background:#000;overscroll-behavior:none;overflow:hidden}
@@ -373,7 +375,7 @@ body.mob .hp .row{flex-wrap:wrap}
       <div id="hHands"></div>
     </div>
   </div>
-  <div class="htabs" role="group" aria-label="Painel da mão"><button data-hp="med" aria-pressed="true">Medidas</button><button data-hp="gest" aria-pressed="false">Gestos</button><button data-hp="fx" aria-pressed="false">✨ Efeitos</button><button data-hp="test" aria-pressed="false">Testes</button><button data-hp="game" aria-pressed="false">Jogos</button><button data-hp="cfg" aria-pressed="false">Ajustes</button></div>
+  <div class="htabs" role="group" aria-label="Painel da mão"><button data-hp="med" aria-pressed="true">Medidas</button><button data-hp="gest" aria-pressed="false">Gestos</button><button data-hp="fx" aria-pressed="false">✨ Efeitos</button><button data-hp="test" aria-pressed="false">Testes</button><button data-hp="game" aria-pressed="false">Jogos</button><button data-hp="lab" aria-pressed="false">🔬 Laboratório</button><button data-hp="cfg" aria-pressed="false">Ajustes</button></div>
   <div class="hp" id="hp-gest" hidden>
     <div class="gnow" id="gNow"><span class="hint">Mostre a mão para a câmera.</span></div>
     <h3 style="margin:14px 0 6px">Gestos reconhecidos</h3>
@@ -472,6 +474,38 @@ body.mob .hp .row{flex-wrap:wrap}
     <p class="hint" id="gameHelp">Escolha um jogo. Os alvos aparecem em cima do vídeo.</p>
     <div class="gscore" id="gameScore"></div>
     <div class="tbl"><table class="stack" id="gameHist"></table></div>
+  </div>
+  <div class="hp" id="hp-lab" hidden>
+    <p class="hint" style="margin-top:0"><b>Laboratório (experimental) — Fase 1: cinemática.</b> Ângulos das articulações calculados dos pontos 3D da câmera. Estimativas para estudo e educação; não têm validade clínica sem estudo de validação.
+      <span class="labTag med">medido</span> <span class="labTag calc">calculado</span> <span class="labTag sim">simulado (Fase 2)</span></p>
+    <div class="row" style="align-items:flex-end;gap:10px;flex-wrap:wrap">
+      <label>Mão<select id="labHand"><option value="direita">Direita</option><option value="esquerda">Esquerda</option></select></label>
+      <label>Dedo<select id="labFinger"><option value="0">Polegar</option><option value="1" selected>Indicador</option><option value="2">Médio</option><option value="3">Anelar</option><option value="4">Mínimo</option></select></label>
+      <label>Articulação no gráfico<select id="labJoint"></select></label>
+      <button type="button" id="labRec">⏺ Gravar</button><button type="button" id="labFreeze">❄ Congelar</button><button type="button" id="labReset">↺ Zerar estatísticas</button>
+    </div>
+    <div id="labQual" class="hint" style="margin:6px 0"></div>
+    <canvas id="labCv" style="width:100%;height:210px;display:block;border:1px solid var(--line);border-radius:10px;background:var(--bg)"></canvas>
+    <div id="labTlBox" class="hide" style="margin:8px 0"><label style="display:block">Linha do tempo da gravação <span id="labTlLbl" class="hint"></span><input type="range" id="labTl" min="0" max="1000" value="0" style="width:100%"></label>
+      <div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" id="labCsv">⬇ CSV</button><button type="button" id="labJson">⬇ JSON (dados brutos)</button><button type="button" id="labPdf">🖨 Relatório PDF</button><button type="button" id="labLive">↩ Voltar ao vivo</button></div></div>
+    <div class="grid2" style="gap:12px;margin-top:8px">
+      <div><b id="labTabT">Articulações</b> <span class="labTag calc">calculado</span><div style="overflow-x:auto"><table class="labT" id="labTab"></table></div></div>
+      <div><b>Total Active Motion (TAM)</b> <span class="labTag calc">calculado</span><div style="overflow-x:auto"><table class="labT" id="labTam"></table></div>
+        <b style="display:block;margin-top:10px">Oposição do polegar</b><div id="labOpp" class="hint"></div>
+        <b style="display:block;margin-top:10px">Independência dos dedos</b> <span class="labTag calc">calculado</span><div id="labInd" class="hint">Grave uma sequência movendo um dedo de cada vez.</div>
+        <b style="display:block;margin-top:10px">Punho</b><div class="hint">Flexão e desvio do punho precisam do rastreamento do antebraço, que ainda não existe nesta fase.</div></div>
+    </div>
+    <details style="margin-top:10px"><summary><b>Fórmulas e sistemas de coordenadas</b></summary><div class="hint" style="line-height:1.5">
+      <p><b>Dados medidos:</b> 21 pontos por mão do MediaPipe Hand Landmarker, em duas formas: imagem (x, y de 0 a 1, origem no canto superior esquerdo; z relativo ao punho) e "mundo" (metros, origem perto do centro da mão). Os ângulos usam os pontos "mundo". Quadros em que a mão sumiu ou foi mantida pelo atraso de 250 ms ficam marcados como <i>perdidos</i> e <b>não</b> são interpolados.</p>
+      <p><b>Flexão</b> de uma articulação B entre os pontos A (proximal) e C (distal): θ = ângulo entre (B − A) e (C − B), em graus; 0° = reto. O sinal é + quando o segmento distal vai para o lado da palma (normal palmar n) e − em hiperextensão. MCP usa o punho (0) como ponto proximal, ou seja, o metacarpo aproximado punho→MCP.</p>
+      <p><b>Normal palmar:</b> n = ±(P5 − P0) × (P17 − P0), normalizada; o sinal vem do lado da mão e é conferido pela direção em que os PIPs dobram.</p>
+      <p><b>Abdução dos dedos:</b> ângulo, no plano da palma, entre a falange proximal (MCP→PIP) e o eixo do 3º metacarpo (P0→P9). Indicador: + para o lado radial; anelar e mínimo: + para o lado ulnar; médio: desvio, + radial.</p>
+      <p><b>Polegar:</b> abdução radial (CMC) = ângulo no plano da palma entre o 1º metacarpo (P1→P2) e o 2º (P0→P5); abdução palmar (CMC) = ângulo do 1º metacarpo para fora do plano da palma, para o lado palmar; MCP = ângulo entre (P2 − P1) e (P3 − P2); IP = entre (P3 − P2) e (P4 − P3), sem sinal.</p>
+      <p><b>Velocidade e aceleração angular:</b> θ suavizado por média exponencial (α = 0,5 a 30 q/s); ω = Δθ/Δt e α = Δω/Δt, também suavizados (α = 0,4). Unidades: °/s e °/s².</p>
+      <p><b>TAM</b> (American Society for Surgery of the Hand): soma das flexões máximas de MCP + PIP + DIP menos a soma dos déficits de extensão (flexão mínima, quando positiva). Polegar: MCP + IP. "TAM agora" = soma das flexões do quadro atual.</p>
+      <p><b>Oposição:</b> distância 3D entre a ponta do polegar (4) e cada ponta de dedo (8, 12, 16, 20), em milímetros.</p>
+      <p><b>Independência</b> (experimental): em cada quadro gravado, o dedo com maior velocidade de flexão (MCP+PIP) é o "movido"; independência = 1 − (velocidade média dos outros dedos ÷ velocidade do movido), em %.</p>
+      <p><b>Limitações:</b> profundidade estimada por uma câmera só; precisão não validada contra goniômetro; a mão esquerda usa as mesmas fórmulas com o lado palmar invertido.</p></div></details>
   </div>
   <div class="hp" id="hp-cfg" hidden>
     <div class="grid2">
@@ -665,7 +699,7 @@ body.mob .hp .row{flex-wrap:wrap}
 <script>
 // modo celular/tablet: abre direto no app da mão (?mao força; ?pc desliga)
 var MOB=(()=>{const q=new URLSearchParams(location.search);if(q.has('pc'))return false;if(q.has('mao')||q.has('saida'))return true;const touchOnly=matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches,ipad=/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1;return touchOnly||ipad||matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<=1024})();
-var APPV='08/12 23:40';
+var APPV='08/12 23:55';
 var SAIDA=new URLSearchParams(location.search).has('saida');
 var MOBS={facing:'user',wake:null,fill:true};
 // no celular só 2 detectores (1 e 2 mãos) são criados; este invólucro garante tempos sempre crescentes quando o mesmo detector é usado duas vezes no quadro
@@ -2167,6 +2201,7 @@ function hDraw(out){const v=$('hV'),cv=$('hCv'),box=$('hBox');const W=box.client
   const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,Hh);const vw=v.videoWidth||16,vh=v.videoHeight||9,k=hFitK(W,Hh,vw,vh),ox=(W-vw*k)/2,oy=(Hh-vh*k)/2;const mir=$('hMirror').checked;
   zoomApply();const X=p=>[ox+(mir?1-p.x:p.x)*vw*k,oy+p.y*vh*k];const thr=+$('hThr').value||12;
   try{fxFrame(c,out,hMap())}catch(e){console.warn(e)}
+  try{labStep(out)}catch(e){console.warn(e)}
   for(const o of out){const P=o.img.map(X);
     // tamanho dos traços proporcional à mão na tela (punho → base do dedo médio)
     const sty=$('cStyle').value;if(sty==='none'||!$('cTrack').checked||$('fxSkin').value!=='none'||r3On())continue;const big=sty==='normal'?1.8:1;
@@ -3439,6 +3474,106 @@ async function vcSet(on){if(on){let st=null;try{st=await (await fetch('/api/vcam
   VC.on=on;$('vcGo').textContent=on?'Desligar câmera virtual':'Ligar câmera virtual';$('vcGo').classList.toggle('on',on);vcStatus();if(on)vcLoop()}
 $('vcGo').addEventListener('click',()=>vcSet(!VC.on));
 if(location.protocol!=='http:'||!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)){$('vcGo').style.display='none';$('vcHelp').innerHTML='A câmera virtual funciona no app do PC (C:\\WallballCV → <b>CAMERA_VIRTUAL.cmd</b>). Não precisa de OBS.'}
+// ================= LABORATÓRIO (Fase 1): cinemática da mão =================
+// camada de retargeting: 21 pontos "mundo" (metros) → ângulos articulares com sinal, velocidades e qualidade
+const LABF=[{n:'Polegar',j:['CMC abd. radial','CMC abd. palmar','MCP','IP']},{n:'Indicador',m:5},{n:'Médio',m:9},{n:'Anelar',m:13},{n:'Mínimo',m:17}];
+for(const f of LABF)if(f.m)f.j=['MCP','PIP','DIP','Abdução'];
+const LAB={hands:{},hist:{direita:[],esquerda:[]},rec:null,frozen:false,view:null,last:0,fpsT:[],flipSeen:{}};
+const L_v3=(a,b)=>[a.x-b.x,a.y-b.y,a.z-b.z],L_dot3=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],L_crs3=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],L_len3=a=>Math.hypot(a[0],a[1],a[2])||1e-9,L_nrm3=a=>{const l=L_len3(a);return[a[0]/l,a[1]/l,a[2]/l]},L_sub3=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],L_sc3=(a,k)=>[a[0]*k,a[1]*k,a[2]*k];
+const L_DEG=180/Math.PI,L_ang3=(a,b)=>Math.acos(clamp(L_dot3(L_nrm3(a),L_nrm3(b)),-1,1))*L_DEG,L_inPlane=(a,n)=>L_sub3(a,L_sc3(n,L_dot3(a,n)));
+function labAngles(w,nm){const P=w;
+  let n=L_nrm3(L_crs3(L_v3(P[5],P[0]),L_v3(P[17],P[0])));if(nm==='direita')n=L_sc3(n,-1);
+  // conferência do lado palmar: os PIPs quase não hiperestendem; se dobrarem "para o dorso" de forma clara, inverte o sinal
+  let pipSide=0;for(const m of[5,9,13,17]){const a=L_v3(P[m+1],P[m]),b=L_v3(P[m+2],P[m+1]),d=L_sub3(L_nrm3(b),L_nrm3(a));pipSide+=L_dot3(d,n)}
+  const fl=LAB.flipSeen[nm]=(LAB.flipSeen[nm]||0)*0.95+(pipSide<-0.6?1:pipSide>0.6?-1:0)*0.05;if(fl>0.5)n=L_sc3(n,-1);
+  const flex=(A,B,C)=>{const a=L_v3(B,A),b=L_v3(C,B),th=L_ang3(a,b),d=L_sub3(L_nrm3(b),L_nrm3(a));return L_dot3(d,n)<0?-th:th};
+  const r=L_nrm3(L_inPlane(L_v3(P[5],P[17]),n)),ax=L_nrm3(L_inPlane(L_v3(P[9],P[0]),n)),out={};
+  const sAng=(v,ref)=>{const p=L_nrm3(L_inPlane(v,n));return Math.atan2(L_dot3(p,r),L_dot3(p,ref))*L_DEG};
+  // polegar
+  const t1=L_v3(P[2],P[1]);out['0:CMC abd. radial']=Math.abs(sAng(t1,L_nrm3(L_inPlane(L_v3(P[5],P[0]),n))));
+  out['0:CMC abd. palmar']=Math.asin(clamp(L_dot3(L_nrm3(t1),n),-1,1))*L_DEG;out['0:MCP']=L_ang3(L_v3(P[2],P[1]),L_v3(P[3],P[2]));out['0:IP']=L_ang3(L_v3(P[3],P[2]),L_v3(P[4],P[3]));
+  LABF.forEach((f,i)=>{if(!f.m)return;const m=f.m;out[i+':MCP']=flex(P[0],P[m],P[m+1]);out[i+':PIP']=flex(P[m],P[m+1],P[m+2]);out[i+':DIP']=flex(P[m+1],P[m+2],P[m+3]);
+    const ab=sAng(L_v3(P[m+1],P[m]),ax);out[i+':Abdução']=i>=3?-ab:ab});
+  // oposição (mm)
+  const opp={};for(const [k,t] of[[1,8],[2,12],[3,16],[4,20]])opp[k]=L_len3(L_v3(P[4],P[t]))*1000;
+  return{a:out,opp}}
+function labStats(h,k,v){const s=h.st[k]||(h.st[k]={min:Infinity,max:-Infinity,sum:0,n:0,vmax:0});s.min=Math.min(s.min,v);s.max=Math.max(s.max,v);s.sum+=v;s.n++}
+function labStep(out){const t=performance.now()/1000;if(LAB.frozen)return;LAB.fpsT.push(t);while(LAB.fpsT.length&&t-LAB.fpsT[0]>2)LAB.fpsT.shift();
+  const seen={};
+  for(const o of out){if(!o.w||o.w.length<21)continue;const nm=o.nm,h=LAB.hands[nm]||(LAB.hands[nm]={sm:{},w:{},al:{},st:{},valid:0,lost:0,lastT:t,cur:null});seen[nm]=1;
+    const lost=!!o.coast;if(lost){h.lost++;LAB.hist[nm].push({t,lost:true});continue}
+    h.valid++;const R=labAngles(o.w,nm),dt=Math.max(1/120,t-h.lastT);h.lastT=t;
+    for(const k in R.a){const raw=R.a[k],prev=h.sm[k];const sm=prev===undefined?raw:prev+0.5*(raw-prev);const om=prev===undefined?0:(sm-prev)/dt;const w0=h.w[k]||0,w1=w0+0.4*(om-w0);const al=h.al[k]||0;h.al[k]=al+0.4*((w1-w0)/dt-al);h.w[k]=w1;h.sm[k]=sm;
+      labStats(h,k,sm);const s=h.st[k];s.vmax=Math.max(s.vmax,Math.abs(w1))}
+    h.cur={a:{...h.sm},w:{...h.w},al:{...h.al},opp:R.opp};LAB.hist[nm].push({t,a:{...h.sm}});
+    if(LAB.rec&&LAB.rec.on)LAB.rec.frames.push({t:+(t-LAB.rec.t0).toFixed(4),mao:nm,perdido:false,ang:Object.fromEntries(Object.entries(h.sm).map(([k,v])=>[k,+v.toFixed(2)])),vel:Object.fromEntries(Object.entries(h.w).map(([k,v])=>[k,+v.toFixed(1)])),mundo:o.w.map(p=>[+p.x.toFixed(5),+p.y.toFixed(5),+p.z.toFixed(5)]),imagem:o.img.map(p=>[+p.x.toFixed(5),+p.y.toFixed(5),+(p.z||0).toFixed(5)])})}
+  for(const nm of['direita','esquerda']){if(!seen[nm]&&LAB.hands[nm]){LAB.hands[nm].lost++;LAB.hist[nm].push({t,lost:true});if(LAB.rec&&LAB.rec.on)LAB.rec.frames.push({t:+(t-LAB.rec.t0).toFixed(4),mao:nm,perdido:true})}
+    const H2=LAB.hist[nm];while(H2.length&&t-H2[0].t>12)H2.shift()}
+  if(t-LAB.last>0.1&&!$('hp-lab').hidden){LAB.last=t;labRender()}}
+function labSel(){const f=+$('labFinger').value,j=$('labJoint').value||LABF[f].j[0];return{f,j,key:f+':'+j,nm:$('labHand').value}}
+function labJointOpts(){const f=+$('labFinger').value,cur=$('labJoint').value;$('labJoint').innerHTML=LABF[f].j.map(j=>`<option>${j}</option>`).join('');if(LABF[f].j.includes(cur))$('labJoint').value=cur}
+const L_fmt=(v,d=0)=>v===undefined||v===null||!isFinite(v)?'—':(+v).toFixed(d).replace('.',',');
+function labTam(st,f){const ks=f===0?['0:MCP','0:IP']:[f+':MCP',f+':PIP',f+':DIP'];if(ks.some(k=>!st[k]))return null;return ks.reduce((a,k)=>a+st[k].max,0)-ks.reduce((a,k)=>a+Math.max(0,st[k].min),0)}
+function labRender(){const S=labSel(),h=LAB.hands[S.nm],t=performance.now()/1000;
+  // qualidade
+  const q=['direita','esquerda'].map(nm=>{const x=LAB.hands[nm];if(!x)return `${nm}: não vista`;const tot=x.valid+x.lost;return `${nm}: ${L_fmt(100*x.valid/Math.max(1,tot))}% quadros válidos (${x.lost} perdidos)`}).join(' · ');
+  $('labQual').innerHTML=`<span class="labTag med">medido</span> Rastreamento — ${q} · análise ${L_fmt(LAB.fpsT.length/2)} q/s`+(LAB.rec&&LAB.rec.on?` · <b style="color:#dc2626">⏺ gravando ${L_fmt(t-LAB.rec.t0,1)} s</b>`:'');
+  // tabela das articulações
+  const view=LAB.view;$('labTabT').textContent=`Articulações — ${LABF[S.f].n}, mão ${S.nm}`+(view?' (gravação)':'');
+  let rows=`<tr><th>Articulação</th><th>agora °</th><th>mín °</th><th>máx °</th><th>média °</th><th>amplitude °</th><th>vel. °/s</th><th>pico °/s</th><th>acel. °/s²</th></tr>`;
+  for(const j of LABF[S.f].j){const k=S.f+':'+j,st=h&&h.st[k],c=view?view.ang[k]:h&&h.cur&&h.cur.a[k];
+    rows+=`<tr class="${j===S.j?'sel':''}"><td>${j}</td><td>${L_fmt(c)}</td><td>${st?L_fmt(st.min):'—'}</td><td>${st?L_fmt(st.max):'—'}</td><td>${st?L_fmt(st.sum/st.n):'—'}</td><td>${st?L_fmt(st.max-st.min):'—'}</td><td>${view?L_fmt(view.vel&&view.vel[k]):L_fmt(h&&h.cur&&h.cur.w[k])}</td><td>${st?L_fmt(st.vmax):'—'}</td><td>${view?'—':L_fmt(h&&h.cur&&h.cur.al[k])}</td></tr>`}
+  $('labTab').innerHTML=rows;
+  // TAM + bilateral
+  const R=LAB.hands.direita,L=LAB.hands.esquerda;let tr=`<tr><th>Dedo</th><th>agora °</th><th>direita °</th><th>esquerda °</th><th>diferença</th></tr>`;
+  LABF.forEach((f,i)=>{const ks=i===0?['0:MCP','0:IP']:[i+':MCP',i+':PIP',i+':DIP'],now=h&&h.cur?ks.reduce((a,k)=>a+(h.cur.a[k]||0),0):null,tR=R&&labTam(R.st,i),tL=L&&labTam(L.st,i),df=tR&&tL?100*(tL-tR)/Math.max(tR,tL):null;
+    tr+=`<tr class="${i===S.f?'sel':''}"><td>${f.n}</td><td>${L_fmt(now)}</td><td>${L_fmt(tR)}</td><td>${L_fmt(tL)}</td><td>${df===null?'—':L_fmt(df)+'%'}</td></tr>`});
+  $('labTam').innerHTML=tr;
+  const op=h&&h.cur&&h.cur.opp;$('labOpp').innerHTML=op?`Ponta do polegar até: indicador ${L_fmt(op[1])} mm · médio ${L_fmt(op[2])} mm · anelar ${L_fmt(op[3])} mm · mínimo ${L_fmt(op[4])} mm <span class="labTag calc">calculado</span>`:'—';
+  labChart(S)}
+function labChart(S){const cv=$('labCv'),dpr=devicePixelRatio||1,W=cv.clientWidth,Hh=cv.clientHeight;if(!W)return;if(cv.width!==Math.round(W*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(Hh*dpr)}
+  const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,Hh);const css=getComputedStyle(document.body),ink=css.getPropertyValue('--ink')||'#222',mute='#8a94a3';
+  const rec=LAB.rec&&!LAB.rec.on&&LAB.view?LAB.rec:null,k=S.key;let series={},t0,t1;
+  if(rec){for(const nm of['direita','esquerda'])series[nm]=rec.frames.filter(f=>f.mao===nm).map(f=>({t:f.t,v:f.perdido?null:f.ang[k]}));t0=0;t1=rec.dur}
+  else{const now=performance.now()/1000;t1=now;t0=now-10;for(const nm of['direita','esquerda'])series[nm]=LAB.hist[nm].filter(p=>p.t>=t0).map(p=>({t:p.t,v:p.lost?null:p.a[k]}))}
+  const vals=Object.values(series).flat().map(p=>p.v).filter(v=>v!==null&&v!==undefined);let lo=Math.min(-10,...vals),hi=Math.max(90,...vals);const pl=44,pr=10,pt=14,pb=24,X=t=>pl+(t-t0)/(t1-t0||1)*(W-pl-pr),Y=v=>pt+(hi-v)/(hi-lo)*(Hh-pt-pb);
+  c.font='11px Manrope,system-ui,sans-serif';c.fillStyle=mute;c.strokeStyle='rgba(128,128,128,.25)';c.lineWidth=1;
+  for(let v=Math.ceil(lo/30)*30;v<=hi;v+=30){c.beginPath();c.moveTo(pl,Y(v));c.lineTo(W-pr,Y(v));c.stroke();c.fillText(v+'°',6,Y(v)+4)}
+  c.fillText(rec?'tempo da gravação (s)':'últimos 10 s',pl,Hh-6);c.fillText(`${LABF[S.f].n} — ${S.j}`,W-pr-c.measureText(`${LABF[S.f].n} — ${S.j}`).width,12);
+  const col={direita:'#2563eb',esquerda:'#ea580c'};
+  for(const nm of['direita','esquerda']){const pts=series[nm]||[];c.strokeStyle=col[nm];c.lineWidth=nm===S.nm?2.2:1.2;c.setLineDash(nm===S.nm?[]:[5,4]);c.beginPath();let on=false;
+    for(const p of pts){if(p.v===null||p.v===undefined){on=false;c.fillStyle='rgba(220,38,38,.55)';c.fillRect(X(p.t)-1,Hh-pb+2,2,5);continue}on?c.lineTo(X(p.t),Y(p.v)):c.moveTo(X(p.t),Y(p.v));on=true}c.stroke()}
+  c.setLineDash([]);c.fillStyle='#2563eb';c.fillText('— direita',pl+4,pt+10);c.fillStyle='#ea580c';c.fillText('— esquerda',pl+70,pt+10);c.fillStyle='rgba(220,38,38,.8)';c.fillText('▮ quadro perdido',pl+150,pt+10);
+  if(rec&&LAB.view){const x=X(LAB.view.t);c.strokeStyle=ink;c.lineWidth=1;c.beginPath();c.moveTo(x,pt);c.lineTo(x,Hh-pb);c.stroke()}}
+// gravação, linha do tempo e exportação
+$('labRec').addEventListener('click',()=>{if(LAB.rec&&LAB.rec.on){LAB.rec.on=false;LAB.rec.dur=performance.now()/1000-LAB.rec.t0;$('labRec').textContent='⏺ Gravar';$('labTlBox').classList.remove('hide');$('labTl').value=1000;labInd();labTl(1)}else{for(const nm in LAB.hands)LAB.hands[nm].st={};LAB.rec={on:true,t0:performance.now()/1000,frames:[],dur:0,inicio:new Date().toISOString()};LAB.view=null;$('labRec').textContent='⏹ Parar';$('labTlBox').classList.add('hide');$('labInd').textContent='Gravando…'}});
+function labTl(u){const r=LAB.rec;if(!r||!r.frames.length)return;const S=labSel(),tt=u*r.dur;let best=null;for(const f of r.frames)if(f.mao===S.nm&&(!best||Math.abs(f.t-tt)<Math.abs(best.t-tt)))best=f;LAB.view=best&&!best.perdido?{t:best.t,ang:best.ang,vel:best.vel}:{t:tt,ang:{},vel:{}};$('labTlLbl').textContent=`${L_fmt(tt,2)} s de ${L_fmt(r.dur,1)} s`+(best&&best.perdido?' — quadro perdido':'');labRender()}
+$('labTl').addEventListener('input',e=>labTl(e.target.value/1000));
+$('labLive').addEventListener('click',()=>{LAB.view=null;$('labTlBox').classList.add('hide');labRender()});
+$('labFreeze').addEventListener('click',()=>{LAB.frozen=!LAB.frozen;$('labFreeze').textContent=LAB.frozen?'▶ Continuar':'❄ Congelar';labRender()});
+$('labReset').addEventListener('click',()=>{for(const nm in LAB.hands){LAB.hands[nm].st={};LAB.hands[nm].valid=LAB.hands[nm].lost=0}labRender()});
+$('labFinger').addEventListener('change',()=>{labJointOpts();labRender()});$('labJoint').addEventListener('change',labRender);$('labHand').addEventListener('change',()=>{if(LAB.view&&LAB.rec)labTl($('labTl').value/1000);else labRender()});labJointOpts();
+function labInd(){const r=LAB.rec,res={};for(const nm of['direita','esquerda']){const fr=r.frames.filter(f=>f.mao===nm&&!f.perdido);if(fr.length<10)continue;const acc=[0,0,0,0,0].map(()=>({s:0,n:0}));
+    for(const f of fr){const sp=[1,2,3,4].map(i=>Math.abs(f.vel[i+':MCP']||0)+Math.abs(f.vel[i+':PIP']||0));const mi=sp.indexOf(Math.max(...sp));if(sp[mi]<40)continue;const oth=sp.filter((_,i)=>i!==mi),r2=oth.reduce((a,b)=>a+b,0)/oth.length/sp[mi];acc[mi+1].s+=1-Math.min(1,r2);acc[mi+1].n++}
+    res[nm]=acc}
+  const txt=Object.entries(res).map(([nm,acc])=>`<b>${nm}:</b> `+[1,2,3,4].map(i=>`${LABF[i].n} ${acc[i].n>5?L_fmt(100*acc[i].s/acc[i].n)+'%':'—'}`).join(' · ')).join('<br>');
+  $('labInd').innerHTML=txt||'Movimento insuficiente na gravação para calcular.'}
+function labDl(name,data,type){const b=new Blob([data],{type}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+const labKeys=()=>{const ks=[];LABF.forEach((f,i)=>f.j.forEach(j=>ks.push(i+':'+j)));return ks};
+$('labCsv').addEventListener('click',()=>{const r=LAB.rec;if(!r)return;const ks=labKeys(),hdr=['t_s','mao','perdido',...ks.map(k=>LABF[+k[0]].n+' '+k.slice(2)+' (graus)')];
+  const lines=[hdr.join(';')];for(const f of r.frames)lines.push([String(f.t).replace('.',','),f.mao,f.perdido?1:0,...ks.map(k=>f.perdido||f.ang[k]===undefined?'':String(f.ang[k]).replace('.',','))].join(';'));
+  labDl('laboratorio_mao_'+r.inicio.slice(0,19).replace(/[:T]/g,'-')+'.csv','﻿'+lines.join('\n'),'text/csv')});
+$('labJson').addEventListener('click',()=>{const r=LAB.rec;if(!r)return;const meta={app:'Mão ao vivo — Laboratório (Fase 1)',versao:typeof APPV!=='undefined'?APPV:'',inicio:r.inicio,duracao_s:+r.dur.toFixed(3),
+  unidades:{ang:'graus',vel:'graus/s',mundo:'metros (MediaPipe world landmarks)',imagem:'x,y normalizados 0-1, z relativo ao punho'},classificacao:{mundo:'medido',imagem:'medido',ang:'calculado',vel:'calculado'},
+  formulas:'ver Laboratório → Fórmulas e sistemas de coordenadas',perdidos:'quadros com perdido=true não foram interpolados',estatisticas:Object.fromEntries(Object.entries(LAB.hands).map(([nm,h])=>[nm,h.st]))};
+  labDl('laboratorio_mao_'+r.inicio.slice(0,19).replace(/[:T]/g,'-')+'.json',JSON.stringify({meta,quadros:r.frames}),'application/json')});
+$('labPdf').addEventListener('click',()=>{const r=LAB.rec;if(!r)return;const img=$('labCv').toDataURL('image/png'),w=window.open('','_blank');if(!w){$('labQual').textContent='O navegador bloqueou a janela do relatório; permita pop-ups.';return}
+  w.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Relatório — Laboratório da mão</title><style>body{font:13px system-ui,sans-serif;margin:24px;color:#111}h1{font-size:20px}table{border-collapse:collapse;width:100%;margin:8px 0}th,td{border-bottom:1px solid #ccc;padding:3px 6px;text-align:right}th:first-child,td:first-child{text-align:left}.n{color:#555;font-size:11.5px}</style></head><body>
+  <h1>Relatório — Laboratório da mão (Fase 1, experimental)</h1><p class="n">Gravação de ${new Date(r.inicio).toLocaleString('pt-BR')} · ${L_fmt(r.dur,1)} s · ${r.frames.length} registros · versão ${typeof APPV!=='undefined'?APPV:''}</p>
+  <p class="n">Valores calculados a partir de pontos medidos por uma câmera (MediaPipe). Estimativas sem validação clínica. Quadros perdidos não foram interpolados.</p>
+  <img src="${img}" style="width:100%;border:1px solid #ccc"><h2 style="font-size:15px">${$('labTabT').textContent}</h2><table>${$('labTab').innerHTML}</table><h2 style="font-size:15px">Total Active Motion</h2><table>${$('labTam').innerHTML}</table>
+  <h2 style="font-size:15px">Independência dos dedos</h2><p>${$('labInd').innerHTML}</p><p class="n">Fórmulas: ver o app, Laboratório → Fórmulas e sistemas de coordenadas.</p><script>setTimeout(()=>print(),300)<\/script></body></html>`);w.document.close()});
+
 // ---------- modo celular / tablet ----------
 (function mobInit(){if(!MOB)return;const B=document.body;B.classList.add('mob');
   try{setMode('hand')}catch(e){}
