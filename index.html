@@ -368,7 +368,7 @@ body.mob .hp .row{flex-wrap:wrap}
     <span class="msg" id="hMsg" style="margin:0"></span>
   </div>
   <div class="hstage">
-    <div class="cam" id="hBox"><video id="hV" playsinline muted></video><canvas id="hGl" style="display:none;pointer-events:none"></canvas><canvas id="hCv"></canvas><div id="h3dBox" class="h3d hide"><canvas id="h3dCv"></canvas></div><span class="tag" id="hInfo">câmera desligada</span><button type="button" id="hLines" title="Mostrar/esconder as linhas do rastreamento (tecla L)">〰 Linhas</button><button type="button" id="hFull" title="Tela cheia (ou clique duas vezes no vídeo). Esc para sair.">⛶ Tela cheia</button></div>
+    <div class="cam" id="hBox"><video id="hV" playsinline muted></video><canvas id="hEr" style="display:none;pointer-events:none;position:absolute;inset:0;width:100%;height:100%"></canvas><canvas id="hGl" style="display:none;pointer-events:none"></canvas><canvas id="hCv"></canvas><div id="h3dBox" class="h3d hide"><canvas id="h3dCv"></canvas></div><span class="tag" id="hInfo">câmera desligada</span><button type="button" id="hLines" title="Mostrar/esconder as linhas do rastreamento (tecla L)">〰 Linhas</button><button type="button" id="hFull" title="Tela cheia (ou clique duas vezes no vídeo). Esc para sair.">⛶ Tela cheia</button></div>
     <div class="hpanel">
       <div id="hHands"></div>
     </div>
@@ -399,7 +399,8 @@ body.mob .hp .row{flex-wrap:wrap}
       <div><b>Mão 3D realista</b> <small class="hint">modelo 3D articulado (25 ossos) que segue sua mão, com luz e reflexos reais</small>
         <label>Material / luva<select id="fx3dSkin"><option value="none">desligada</option><option value="pele">🖐️ Pele humana</option><option value="latex">🧪 Luva cirúrgica (nitrílica)</option><option value="couro">🏍️ Luva de couro (moto)</option><option value="la">🧶 Luva de lã</option><option value="goleiro">🧤 Luva de goleiro</option><option value="boxe">🥊 Luva de boxe</option><option value="ouro">🥇 Ouro polido</option><option value="cromo">🪞 Cromo espelhado</option><option value="titanio">🤖 Titânio escovado (robô)</option><option value="marmore">🗿 Estátua de mármore</option></select></label>
         <div class="row" style="gap:8px;align-items:center;margin-top:4px"><button id="fx3dPrev" type="button">👁 Prévia sem câmera</button><label class="chk" style="margin:0"><input type="checkbox" id="fx3dFlip"> inverter lado do modelo</label></div>
-        <label>Espessura da mão 3D <input type="range" id="fx3dThick" min="0" max="3" step="0.1" value="1"></label><small class="hint" id="fx3dSide"></small>
+        <label>Espessura da mão 3D (− mais fina, + mais grossa) <input type="range" id="fx3dThick" min="-2" max="3" step="0.1" value="0"></label>
+        <label class="chk"><input type="checkbox" id="fx3dHide" checked> esconder a mão de verdade atrás da 3D (aprende o fundo sozinho; fica melhor depois de mexer a mão pela tela)</label><small class="hint" id="fx3dSide"></small>
         <small class="hint" id="fx3dMsg"></small></div>
       <div id="fxXrayOpt"><label class="chk"><input type="checkbox" id="fxMus"> raio-X: mostrar músculos e tendões</label><label class="chk"><input type="checkbox" id="fxNames"> raio-X: nomes dos ossos</label><label class="chk"><input type="checkbox" id="fxFilm" checked> raio-X: tela inteira como filme de radiografia</label></div>
       <div><b>Poderes por gesto</b>
@@ -660,7 +661,7 @@ body.mob .hp .row{flex-wrap:wrap}
 <script>
 // modo celular/tablet: abre direto no app da mão (?mao força; ?pc desliga)
 var MOB=(()=>{const q=new URLSearchParams(location.search);if(q.has('pc'))return false;if(q.has('mao')||q.has('saida'))return true;const touchOnly=matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches,ipad=/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1;return touchOnly||ipad||matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<=1024})();
-var APPV='08/12 18:00';
+var APPV='08/12 22:00';
 var SAIDA=new URLSearchParams(location.search).has('saida');
 var MOBS={facing:'user',wake:null,fill:true};
 // no celular só 2 detectores (1 e 2 mãos) são criados; este invólucro garante tempos sempre crescentes quando o mesmo detector é usado duas vezes no quadro
@@ -2377,14 +2378,14 @@ $('dRec').addEventListener('click',()=>{const nm=$('dName').value.trim();if(!nm)
   DY.rec={name:nm,t:performance.now()};$('dMsg').textContent='Pare a mão, faça o movimento e pare de novo…';setTimeout(()=>{if(DY.rec&&DY.rec.name===nm){DY.rec=null;$('dMsg').textContent='Não vi o movimento. Tente de novo.'}},8000)});
 
 /* ---------- EFEITOS: mãos animadas, poderes por gesto, sumir da tela ---------- */
-const FXCFG=(()=>{try{return JSON.parse(localStorage.getItem('ohsFx'))||{}}catch(e){return{}}})();if(FXCFG.r3v!==2){FXCFG.fx3dFlip=false;FXCFG.r3v=2}
+const FXCFG=(()=>{try{return JSON.parse(localStorage.getItem('ohsFx'))||{}}catch(e){return{}}})();if(FXCFG.r3v!==2){FXCFG.fx3dFlip=false;FXCFG.r3v=2}if(FXCFG.r3v2!==1){FXCFG.fx3dThick='0';FXCFG.r3v2=1}
 const FX={waves:[],portals:[],parts:[],trails:{},vis:0,visT:0,mode:0,lastT:0,orb:0,plate:null,known:null,seg:null};
 const fxEl=id=>$(id);
-function fxSave(){for(const id of['fxFilm','fxZmMode','fxMus','fxNames','fxMag','fxWeb','fxBolt','fxShock','fxPortal','fx3d','fx3dStyle','fx3dHand','fx3dSpin','fxZoom','fxSkin','fxOrb','fxLaser','fxFlame','fxTrail','fxSpark','fxStars','fxVan','fxVanOn','fxVanOff','fx3dSkin','fx3dFlip','fx3dThick','fxRepul','fxZap'])FXCFG[id]=fxEl(id).type==='checkbox'?fxEl(id).checked:fxEl(id).value;try{localStorage.setItem('ohsFx',JSON.stringify(FXCFG))}catch(e){}}
+function fxSave(){for(const id of['fxFilm','fxZmMode','fxMus','fxNames','fxMag','fxWeb','fxBolt','fxShock','fxPortal','fx3d','fx3dStyle','fx3dHand','fx3dSpin','fxZoom','fxSkin','fxOrb','fxLaser','fxFlame','fxTrail','fxSpark','fxStars','fxVan','fxVanOn','fxVanOff','fx3dSkin','fx3dFlip','fx3dThick','fxRepul','fxZap','fx3dHide'])FXCFG[id]=fxEl(id).type==='checkbox'?fxEl(id).checked:fxEl(id).value;try{localStorage.setItem('ohsFx',JSON.stringify(FXCFG))}catch(e){}}
 function fxOptsGestos(){const st=GESTS.map(g=>g[0]).concat(GCUST.map(g=>g.name)),dy=['Deslizar para baixo','Deslizar para cima','Deslizar para a esquerda','Deslizar para a direita','Acenar','Círculo horário','Círculo anti-horário'].concat([...new Set(DY.tpl.map(x=>x.name))]);
   return['<optgroup label="Movimentos">',...dy.map(n=>`<option>${esc(n)}</option>`),'</optgroup><optgroup label="Gestos parados">',...st.map(n=>`<option>${esc(n)}</option>`),'</optgroup>'].join('')}
 function fxInit(){for(const id of['fxVanOn','fxVanOff'])fxEl(id).innerHTML=fxOptsGestos();fxEl('fxVanOn').value=FXCFG.fxVanOn||'Deslizar para baixo';fxEl('fxVanOff').value=FXCFG.fxVanOff||'Deslizar para cima';
-  for(const id of['fxFilm','fxZmMode','fxMus','fxNames','fxMag','fxWeb','fxBolt','fxShock','fxPortal','fx3d','fx3dStyle','fx3dHand','fx3dSpin','fxZoom','fxSkin','fxOrb','fxLaser','fxFlame','fxTrail','fxSpark','fxStars','fxVan','fx3dSkin','fx3dFlip','fx3dThick','fxRepul','fxZap']){const el=fxEl(id);if(FXCFG[id]!==undefined){if(el.type==='checkbox')el.checked=FXCFG[id];else el.value=FXCFG[id]}}
+  for(const id of['fxFilm','fxZmMode','fxMus','fxNames','fxMag','fxWeb','fxBolt','fxShock','fxPortal','fx3d','fx3dStyle','fx3dHand','fx3dSpin','fxZoom','fxSkin','fxOrb','fxLaser','fxFlame','fxTrail','fxSpark','fxStars','fxVan','fx3dSkin','fx3dFlip','fx3dThick','fxRepul','fxZap','fx3dHide']){const el=fxEl(id);if(FXCFG[id]!==undefined){if(el.type==='checkbox')el.checked=FXCFG[id];else el.value=FXCFG[id]}}
   if(!fxEl('fxSkin').value)fxEl('fxSkin').value='none';document.querySelectorAll('#hp-fx select,#hp-fx input').forEach(el=>el.addEventListener('change',fxSave))}
 fxInit();
 fxEl('fx3dSkin').addEventListener('change',()=>{if(fxEl('fx3dSkin').value!=='none'){r3Init();if(!H.on){R3.prev=true;$('fx3dPrev').textContent='⏹ Parar prévia'}}else{R3.prev=false;$('fx3dPrev').textContent='👁 Prévia sem câmera';$('hGl').style.display='none'}});
@@ -2548,11 +2549,39 @@ function fxVanishDraw(c,map,t){const v=$('hV');const target=FX.mode?1:0,dur=1.2;
   // partículas saindo da borda que está desaparecendo
   if(FX.vis>0&&FX.vis<1&&FX.frame){const fy=Math.floor(front),sx=map.W/W,mir=$('hMirror').checked;for(let k=0;k<160;k++){const x=Math.floor(Math.random()*W),y=clamp(fy-Math.floor(Math.random()*Hh*0.08),0,Hh-1),i=y*W+x;if(mask[i]<0.5)continue;
       const col=`rgb(${FX.frame[i*4]},${FX.frame[i*4+1]},${FX.frame[i*4+2]})`,X=map.ox+(mir?W-1-x:x)*sx,Y=map.oy+y*sx;spawn(X,Y,(Math.random()-.2)*map.W*0.25*(mir?-1:1),-map.H*(0.05+Math.random()*0.2),0.8+Math.random()*0.8,col,Math.max(2,sx*1.2),'sq',-map.H*0.05)}}}
+// esconder a mão de verdade atrás da mão 3D: recorte da pessoa ∩ região da mão/pulso → preenchida com o fundo aprendido
+const ERM=document.createElement('canvas'),ERMX=ERM.getContext('2d',{willReadFrequently:true}),ERP=document.createElement('canvas'),ERPX=ERP.getContext('2d'),ERS=document.createElement('canvas'),ERSX=ERS.getContext('2d'),ERO=document.createElement('canvas'),EROX=ERO.getContext('2d');
+function handEraser(r3,map){const cv=$('hEr'),on=r3&&fxEl('fx3dHide').checked&&R3.hold;if(!on){if(cv.style.display!=='none')cv.style.display='none';return}
+  fxSegReady();if(!FX.seg)return;if(!fxEl('fxVan').checked)fxSegStep(performance.now());if(!FX.mask||!FX.frame)return;
+  const W=FX.sgW,Hh=FX.sgH,n=W*Hh,mir=$('hMirror').checked,now=performance.now();
+  for(const k of[ERM,ERP,ERS,ERO])if(k.width!==W||k.height!==Hh){k.width=W;k.height=Hh}
+  // 1) região da mão (dedos, palma e um pedaço do antebraço), em coordenadas da imagem pequena
+  ERMX.setTransform(1,0,0,1,0,0);ERMX.clearRect(0,0,W,Hh);ERMX.fillStyle=ERMX.strokeStyle='#fff';ERMX.lineCap=ERMX.lineJoin='round';
+  for(const nm in R3.hold){const hd=R3.hold[nm];if(now-hd.t>400||!hd.o)continue;const P=hd.o.img.map(p=>[p.x*W,p.y*Hh]),hs=Math.hypot(P[9][0]-P[0][0],P[9][1]-P[0][1]);
+    ERMX.lineWidth=hs*0.42;for(const ch of[[0,1,2,3,4],[0,5,6,7,8],[9,10,11,12],[13,14,15,16],[0,17,18,19,20],[5,9,13,17]]){ERMX.beginPath();ERMX.moveTo(P[ch[0]][0],P[ch[0]][1]);for(const i of ch.slice(1))ERMX.lineTo(P[i][0],P[i][1]);ERMX.stroke()}
+    ERMX.beginPath();for(const i of[0,1,2,5,9,13,17])ERMX.lineTo(P[i][0],P[i][1]);ERMX.closePath();ERMX.fill();ERMX.lineWidth=hs*0.3;ERMX.stroke();
+    const ax=P[0][0]-P[9][0],ay=P[0][1]-P[9][1];ERMX.lineWidth=hs*0.85;ERMX.beginPath();ERMX.moveTo(P[0][0],P[0][1]);ERMX.lineTo(P[0][0]+ax*1.6,P[0][1]+ay*1.6);ERMX.stroke()}
+  const R=ERMX.getImageData(0,0,W,Hh),rd=R.data,mask=FX.mask;
+  // fundo "sem a mão": aprende tudo o que está fora da região da mão (parede, corpo, roupa)
+  if(!FX.hp||FX.hp.length!==n*4){FX.hp=new Uint8ClampedArray(n*4);FX.hk=new Uint8Array(n)}const HP=FX.hp,HK=FX.hk,fr=FX.frame;
+  if(fr)for(let i=0;i<n;i++)if(rd[i*4+3]<8){const a=HK[i]?0.25:1;HP[i*4]+=(fr[i*4]-HP[i*4])*a;HP[i*4+1]+=(fr[i*4+1]-HP[i*4+1])*a;HP[i*4+2]+=(fr[i*4+2]-HP[i*4+2])*a;HK[i]=1}
+  // 2) só onde é pele/pessoa de verdade (bordas suaves)
+  for(let i=0;i<n;i++){const a=rd[i*4+3]/255;rd[i*4+3]=a?Math.round(255*a*clamp((mask[i]-0.15)/0.35,0,1)):0}
+  ERMX.putImageData(R,0,0);
+  // 3) fundo aprendido; onde nunca foi visto, preenche puxando as cores vizinhas (versão borrada)
+  const P=FX.hp,K=FX.hk,img=ERPX.createImageData(W,Hh),d=img.data;for(let i=0;i<n;i++){if(!K[i])continue;d[i*4]=P[i*4];d[i*4+1]=P[i*4+1];d[i*4+2]=P[i*4+2];d[i*4+3]=255}ERPX.putImageData(img,0,0);
+  EROX.setTransform(1,0,0,1,0,0);EROX.globalCompositeOperation='source-over';EROX.clearRect(0,0,W,Hh);EROX.imageSmoothingEnabled=true;
+  for(const f of[24,12,6]){const sw=Math.max(2,W/f|0),sh=Math.max(2,Hh/f|0);ERS.width=sw;ERS.height=sh;ERSX.drawImage(ERP,0,0,sw,sh);for(let r=0;r<3;r++)ERSX.drawImage(ERS,0,0);EROX.drawImage(ERS,0,0,W,Hh)}ERS.width=W;ERS.height=Hh;
+  EROX.drawImage(ERP,0,0);EROX.globalCompositeOperation='destination-in';EROX.drawImage(ERM,0,0);EROX.globalCompositeOperation='source-over';
+  // 4) desenha embaixo da mão 3D
+  const box=$('hBox'),BW=box.clientWidth,BH=box.clientHeight,dpr=Math.min(2,devicePixelRatio||1);if(cv.width!==Math.round(BW*dpr)||cv.height!==Math.round(BH*dpr)){cv.width=Math.round(BW*dpr);cv.height=Math.round(BH*dpr)}
+  const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,BW,BH);c.imageSmoothingEnabled=true;cv.style.display='';
+  if(mir){c.translate(map.ox+map.W,map.oy);c.scale(-1,1);c.drawImage(ERO,0,0,map.W,map.H)}else c.drawImage(ERO,map.ox,map.oy,map.W,map.H)}
 // laço por quadro (chamado em hDraw)
 function fxFrame(c,out,map){const t=performance.now()/1000,dt=FX.lastT?Math.min(0.06,t-FX.lastT):0.016;FX.lastT=t;FX.dt=dt;
   const van=fxEl('fxVan').checked;if(van){fxSegReady();if(FX.seg)fxSegStep(performance.now())}
   if(van||FX.vis>0)fxVanishDraw(c,map,t);
-  FX._filmed=false;zoomStep(out,map);let r3=false;try{r3=r3Frame(out,map)}catch(e){console.warn(e)}const skin=r3?'none':fxEl('fxSkin').value;if(skin==='raiox'&&fxEl('fxFilm').checked&&!out.length){FX._filmed=true;c.fillStyle='rgba(4,6,9,.93)';c.fillRect(map.ox,map.oy,map.W,map.H)}$('fxXrayOpt').classList.toggle('hide',skin!=='raiox');if(skin!=='none')for(const o of out){const P=o.img.map(q=>map(q)),hs=Math.hypot(P[9][0]-P[0][0],P[9][1]-P[0][1])||40;
+  FX._filmed=false;zoomStep(out,map);let r3=false;try{r3=r3Frame(out,map)}catch(e){console.warn(e)}try{handEraser(r3,map)}catch(e){console.warn(e)}const skin=r3?'none':fxEl('fxSkin').value;if(skin==='raiox'&&fxEl('fxFilm').checked&&!out.length){FX._filmed=true;c.fillStyle='rgba(4,6,9,.93)';c.fillRect(map.ox,map.oy,map.W,map.H)}$('fxXrayOpt').classList.toggle('hide',skin!=='raiox');if(skin!=='none')for(const o of out){const P=o.img.map(q=>map(q)),hs=Math.hypot(P[9][0]-P[0][0],P[9][1]-P[0][1])||40;
     if(skin==='raiox')drawXrayReal(c,P,hs,{muscle:fxEl('fxMus').checked,names:fxEl('fxNames').checked,film:fxEl('fxFilm').checked},map);else if(['holo','ouro','pixel','eletrica','fumaca'].includes(skin))drawSkin2(c,P,hs,skin,t);else if(['anatomia','cromo','escamas'].includes(skin)||skin.startsWith('g_'))drawSkin3(c,P,hs,skin,t);else drawSkin(c,P,hs,skin,t,dt,o,map)}
   zoomHud(c);if(skin==='raiox')xrayFilmFinish(c,map);fxPowers(c,out,map,t,dt);fxPowers2(c,out,map,t,dt);draw3DHand(out);fxStepParts(dt);fxDrawParts(c)}
 
@@ -2650,14 +2679,21 @@ function r3Frame(out,map){const key=fxEl('fx3dSkin').value,cv=$('hGl');if(key===
   if(R3.W!==W||R3.H!==Hh||R3.dpr!==dpr){R3.ren.setPixelRatio(dpr);R3.ren.setSize(W,Hh,false);R3.W=W;R3.H=Hh;R3.dpr=dpr;Object.assign(R3.cam,{left:0,right:W,top:0,bottom:-Hh});R3.cam.updateProjectionMatrix()}
   for(const s in R3.models)R3.models[s].root.visible=false;const flip=fxEl('fx3dFlip').checked,mir=$('hMirror').checked,used={};
   R3.ch=R3.ch||{};const sideTxt=[];
-  for(const o of out){const L=o.img.map(p=>{const d=map(p);return new T.Vector3(d[0],-d[1],-(p.z||0)*map.W)});
+  R3.hold=R3.hold||{};const now=performance.now(),seen={};
+  for(const o of out){seen[o.nm]=1;let L=o.img.map(p=>{const d=map(p);return new T.Vector3(d[0],-d[1],-(p.z||0)*map.W*0.7)});
+    // suavização adaptativa: firme parado, rápida quando a mão se move
+    const hd=R3.hold[o.nm];if(hd&&now-hd.t<400){const hs0=L[0].distanceTo(L[9])||40,v=L[0].distanceTo(hd.L[0])/hs0,a=clamp(0.35+v*2.5,0.35,1);L=L.map((p,i)=>hd.L[i].clone().lerp(p,a))}
+    R3.hold[o.nm]={L:L.map(p=>p.clone()),t:now,o};
     // geometria de mão direita? (sinal igual ao do modelo direito em repouso)
     const g=r3Chir(L)*Math.sign(R3.models.right.chir||1),c=R3.ch[o.nm]||(R3.ch[o.nm]={e:0,right:(o.nm==='direita')===mir});
     c.e=c.e*0.85+g*0.15;if(c.e>0.12)c.right=true;else if(c.e<-0.12)c.right=false;
     const right=c.right!==flip,side=right?'right':'left';if(used[side])continue;used[side]=1;sideTxt.push(`${o.nm} → modelo ${right?'direito':'esquerdo'}${Math.abs(c.e)>0.12?' (pela forma)':' (pela etiqueta)'}`);r3Pose(R3.models[side],L,key)}
+  // rastreamento perdido por um instante: mantém a última pose por até 0,4 s (não pisca)
+  for(const nm in R3.hold){const hd=R3.hold[nm];if(seen[nm]||now-hd.t>400)continue;const c=R3.ch[nm];if(!c)continue;const side=(c.right!==flip)?'right':'left';if(used[side])continue;used[side]=1;r3Pose(R3.models[side],hd.L,key)}
+  R3.vis=Object.keys(used).length>0;
   const st=$('fx3dSide');if(st&&out.length&&R3.fr++%15===0)st.textContent=sideTxt.join(' · ');
   if(!out.length&&R3.prev){const md=R3.models.right;r3Pose(md,r3Demo(md,W,Hh,performance.now()/1000),key)}
-  R3.ren.render(R3.sc,R3.cam);return out.length>0||R3.prev}
+  R3.ren.render(R3.sc,R3.cam);return out.length>0||R3.prev||R3.vis}
 // prévia sem câmera
 (function r3Loop(){requestAnimationFrame(r3Loop);if(!R3.prev||H.on&&performance.now()-R3.lastT<300)return;try{r3Frame([],hMap())}catch(e){}})();
 
@@ -2767,9 +2803,8 @@ function fxPowers2(c,out,map,t,dt){const Ps=out.map(o=>o.img.map(q=>map(q)));
     // desenho com brilho: halo azulado largo → contorno → núcleo branco
     const g=zapLayer(c);const fl=0.75+0.25*Math.random(),A=st.on*fl;
     for(const pass of[[5,'rgba(120,170,255,',0.18],[2.2,'rgba(190,220,255,',0.45],[1,'rgba(255,255,255,',1]])for(const b of st.bolts){g.strokeStyle=pass[1]+(pass[2]*A)+')';g.lineWidth=Math.max(1,b.w*pass[0]);g.lineJoin='miter';g.lineCap='round';g.beginPath();g.moveTo(b.p[0][0],b.p[0][1]);for(let q=1;q<b.p.length;q++)g.lineTo(b.p[q][0],b.p[q][1]);g.stroke()}
-    // dedos incandescentes
-    g.lineCap='round';for(const [a,b] of[[5,6],[6,7],[7,8],[9,10],[10,11],[11,12]]){g.strokeStyle=`rgba(235,245,255,${0.7*A})`;g.lineWidth=hs*0.16;g.beginPath();g.moveTo(P[a][0],P[a][1]);g.lineTo(P[b][0],P[b][1]);g.stroke()}
-    const gr=g.createRadialGradient(tip[0],tip[1],0,tip[0],tip[1],hs*0.9);gr.addColorStop(0,`rgba(255,255,255,${A})`);gr.addColorStop(0.4,`rgba(170,210,255,${0.5*A})`);gr.addColorStop(1,'rgba(80,140,255,0)');g.fillStyle=gr;g.beginPath();g.arc(tip[0],tip[1],hs*0.9,0,7);g.fill();
+    // só um ponto de luz pequeno onde o raio nasce
+    const gr=g.createRadialGradient(tip[0],tip[1],0,tip[0],tip[1],hs*0.3);gr.addColorStop(0,`rgba(255,255,255,${A})`);gr.addColorStop(0.4,`rgba(170,210,255,${0.5*A})`);gr.addColorStop(1,'rgba(80,140,255,0)');g.fillStyle=gr;g.beginPath();g.arc(tip[0],tip[1],hs*0.3,0,7);g.fill();
     zapFlush(c,0.9);
     // clarão do ambiente
     c.save();c.globalCompositeOperation='lighter';c.fillStyle=`rgba(150,190,255,${0.07*A})`;c.fillRect(-1e4,-1e4,2e4,2e4);c.restore()});
