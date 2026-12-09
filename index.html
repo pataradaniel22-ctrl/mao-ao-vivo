@@ -389,6 +389,7 @@ body.mob .hp .row{flex-wrap:wrap}
     <div class="glist" id="gCustom"></div>
   </div>
   <div class="hp" id="hp-fx" hidden>
+    <div class="row" style="align-items:center;gap:10px;margin-bottom:8px"><button type="button" id="fxOffAll">⏻ Desligar todos os efeitos</button><small class="hint">O app sempre abre com os efeitos desligados; ligue só os que quiser.</small></div>
     <div class="grid2">
       <label>Mão animada<select id="fxSkin"><option value="none">nenhuma (mão normal)</option><option value="fogo">🔥 Chama na palma</option><option value="gelo">❄️ Mão de gelo</option><option value="lava">🌋 Mão de pedra e lava</option><option value="robo">🤖 Mão robótica</option><option value="esqueleto">💀 Raio-X (ossos)</option><option value="neon">⚡ Neon arco-íris</option><option value="cristal">💎 Mão de cristal</option><option value="energia">🔵 Luva de energia</option><option value="raiox">🩻 Raio-X anatômico (27 ossos)</option><option value="anatomia">🫀 Anatomia realista (músculos, tendões e ossos)</option><option value="cromo">🪞 Metal cromado líquido</option><option value="escamas">🦎 Escamas de réptil</option><option value="holo">🛰️ Holograma</option><option value="ouro">🥇 Mão de ouro</option><option value="pixel">👾 Pixel 8-bit</option><option value="eletrica">⚡ Elétrica</option><option value="fumaca">💨 Fumaça</option></select></label>
       <div class="full" id="vcBox" style="grid-column:1/-1;margin-bottom:8px;padding:10px;border:1px solid var(--line);border-radius:12px">
@@ -404,27 +405,28 @@ body.mob .hp .row{flex-wrap:wrap}
         <small class="hint" id="fx3dMsg"></small></div>
       <div id="fxXrayOpt"><label class="chk"><input type="checkbox" id="fxMus"> raio-X: mostrar músculos e tendões</label><label class="chk"><input type="checkbox" id="fxNames"> raio-X: nomes dos ossos</label><label class="chk"><input type="checkbox" id="fxFilm" checked> raio-X: tela inteira como filme de radiografia</label></div>
       <div><b>Poderes por gesto</b>
-        <label class="chk"><input type="checkbox" id="fxOrb" checked> 🔮 bola de energia entre as duas mãos abertas</label>
-        <label class="chk"><input type="checkbox" id="fxLaser" checked> 🔴 raio laser ao apontar ☝️</label>
+        <label class="chk"><input type="checkbox" id="fxOrb"> 🔮 bola de energia entre as duas mãos abertas</label>
+        <label class="chk"><input type="checkbox" id="fxLaser"> 🔴 raio laser ao apontar ☝️</label>
         <label class="chk"><input type="checkbox" id="fxFlame"> 🔥 chamas na mão aberta ✋</label>
-        <label class="chk"><input type="checkbox" id="fxStars" checked> ⭐ estrelas com o paz ✌️</label>
-        <label class="chk"><input type="checkbox" id="fxSpark" checked> ✨ faíscas ao fechar a pinça 🤏</label>
+        <label class="chk"><input type="checkbox" id="fxStars"> ⭐ estrelas com o paz ✌️</label>
+        <label class="chk"><input type="checkbox" id="fxSpark"> ✨ faíscas ao fechar a pinça 🤏</label>
         <label class="chk"><input type="checkbox" id="fxTrail"> 🌈 rastros de luz nas pontas dos dedos</label>
         <label class="chk"><input type="checkbox" id="fxMag"> 🧲 ímã de partículas (indicador atrai, mão aberta empurra)</label>
-        <label class="chk"><input type="checkbox" id="fxWeb" checked> 🧵 fios de luz entre os dedos das duas mãos</label>
-        <label class="chk"><input type="checkbox" id="fxZap" checked> ⚡ relâmpago dos dedos: estique indicador e médio juntos (apontando) com os outros dobrados</label>
-        <label class="chk"><input type="checkbox" id="fxBolt" checked> 🌩️ relâmpago entre polegar e indicador no gesto L</label>
-        <label class="chk"><input type="checkbox" id="fxShock" checked> 💥 onda de choque: feche o punho e abra rápido</label>
-        <label class="chk"><input type="checkbox" id="fxMandala" checked> 🟢 círculo mágico girando: abra a mão (dedos separados) e segure ~½ s</label>
+        <label class="chk"><input type="checkbox" id="fxWeb"> 🧵 fios de luz entre os dedos das duas mãos</label>
+        <label class="chk"><input type="checkbox" id="fxZap"> ⚡ relâmpago dos dedos: estique indicador e médio juntos (apontando) com os outros dobrados</label>
+        <label class="chk"><input type="checkbox" id="fxBolt"> 🌩️ relâmpago entre polegar e indicador no gesto L</label>
+        <label class="chk"><input type="checkbox" id="fxShock"> 💥 onda de choque: feche o punho e abra rápido</label>
+        <label class="chk"><input type="checkbox" id="fxMandala"> 🟢 círculo mágico girando: abra a mão (dedos separados) e segure ~½ s</label>
+        <label>Cor do círculo mágico <select id="fxMdCol"><option value="verde">🟢 Verde</option><option value="laranja">🟠 Laranja</option></select></label>
         <label class="chk"><input type="checkbox" id="fxRepul"> 🖐️💠 raio da palma: abra a mão com a palma para a câmera, segure parada ~½ s e ela dispara (feche e abra para recarregar)</label>
-        <label class="chk"><input type="checkbox" id="fxPortal" checked> 🌀 portal de faíscas: com indicador e médio esticados, desenhe um círculo no ar (feche o punho para fechar o portal)</label></div>
+        <label class="chk"><input type="checkbox" id="fxPortal"> 🌀 portal de faíscas: com indicador e médio esticados, desenhe um círculo no ar (feche o punho para fechar o portal)</label></div>
     </div>
     <h3 style="margin:14px 0 6px">Mão 3D ampliada e zoom</h3>
     <div class="row" style="align-items:end"><label class="chk"><input type="checkbox" id="fx3d"> 🖐️ mão 3D ampliada (janela no canto do vídeo)</label>
       <label style="max-width:180px">Estilo<select id="fx3dStyle"><option value="pele">pele</option><option value="dedos">cores por dedo</option><option value="xray">raio-X</option></select></label>
       <label style="max-width:160px">Mão<select id="fx3dHand"><option value="auto">a que aparecer</option><option value="direita">direita</option><option value="esquerda">esquerda</option></select></label>
       <label class="chk"><input type="checkbox" id="fx3dSpin"> girar sozinha</label></div>
-    <div class="row" style="align-items:center;margin-top:6px"><label class="chk"><input type="checkbox" id="fxZoom" checked> 🔍 zoom por gesto</label><label style="max-width:360px">Como<select id="fxZmMode"><option value="open2">duas mãos abertas: afaste para aproximar, junte para afastar</option><option value="one">uma mão em pinça 🤏: suba para aproximar, desça para afastar</option><option value="pinch2">pinça nas duas mãos (afastar/juntar)</option></select></label>
+    <div class="row" style="align-items:center;margin-top:6px"><label class="chk"><input type="checkbox" id="fxZoom"> 🔍 zoom por gesto</label><label style="max-width:360px">Como<select id="fxZmMode"><option value="open2">duas mãos abertas: afaste para aproximar, junte para afastar</option><option value="one">uma mão em pinça 🤏: suba para aproximar, desça para afastar</option><option value="pinch2">pinça nas duas mãos (afastar/juntar)</option></select></label>
       <button id="zmOut">−</button><span class="num" id="zmLbl">1,0×</span><button id="zmIn">+</button><button id="zmReset">zoom 1×</button></div>
     <h3 style="margin:14px 0 6px">Sumir da tela 🫥</h3>
     <p class="hint" style="margin-top:0">O app recorta você do vídeo e põe o fundo no lugar, com você se desfazendo em partículas. Ele aprende o fundo sozinho enquanto você se mexe; para um resultado limpo, clique em "Aprender o fundo" e saia do quadro por 2 segundos. Funciona melhor com a câmera parada.</p>
@@ -662,7 +664,7 @@ body.mob .hp .row{flex-wrap:wrap}
 <script>
 // modo celular/tablet: abre direto no app da mão (?mao força; ?pc desliga)
 var MOB=(()=>{const q=new URLSearchParams(location.search);if(q.has('pc'))return false;if(q.has('mao')||q.has('saida'))return true;const touchOnly=matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches,ipad=/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1;return touchOnly||ipad||matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<=1024})();
-var APPV='08/12 22:35';
+var APPV='08/12 22:45';
 var SAIDA=new URLSearchParams(location.search).has('saida');
 var MOBS={facing:'user',wake:null,fill:true};
 // no celular só 2 detectores (1 e 2 mãos) são criados; este invólucro garante tempos sempre crescentes quando o mesmo detector é usado duas vezes no quadro
@@ -2382,13 +2384,18 @@ $('dRec').addEventListener('click',()=>{const nm=$('dName').value.trim();if(!nm)
 const FXCFG=(()=>{try{return JSON.parse(localStorage.getItem('ohsFx'))||{}}catch(e){return{}}})();if(FXCFG.r3v!==2){FXCFG.fx3dFlip=false;FXCFG.r3v=2}if(FXCFG.r3v2!==1){FXCFG.fx3dThick='0';FXCFG.r3v2=1}if(FXCFG.mdv!==1){FXCFG.fxRepul=false;FXCFG.mdv=1}
 const FX={waves:[],portals:[],parts:[],trails:{},vis:0,visT:0,mode:0,lastT:0,orb:0,plate:null,known:null,seg:null};
 const fxEl=id=>$(id);
-function fxSave(){for(const id of['fxFilm','fxZmMode','fxMus','fxNames','fxMag','fxWeb','fxBolt','fxShock','fxPortal','fx3d','fx3dStyle','fx3dHand','fx3dSpin','fxZoom','fxSkin','fxOrb','fxLaser','fxFlame','fxTrail','fxSpark','fxStars','fxVan','fxVanOn','fxVanOff','fx3dSkin','fx3dFlip','fx3dThick','fxRepul','fxZap','fx3dHide','fxMandala'])FXCFG[id]=fxEl(id).type==='checkbox'?fxEl(id).checked:fxEl(id).value;try{localStorage.setItem('ohsFx',JSON.stringify(FXCFG))}catch(e){}}
+function fxSave(){for(const id of['fxFilm','fxZmMode','fxMus','fxNames','fxMag','fxWeb','fxBolt','fxShock','fxPortal','fx3d','fx3dStyle','fx3dHand','fx3dSpin','fxZoom','fxSkin','fxOrb','fxLaser','fxFlame','fxTrail','fxSpark','fxStars','fxVan','fxVanOn','fxVanOff','fx3dSkin','fx3dFlip','fx3dThick','fxRepul','fxZap','fx3dHide','fxMandala','fxMdCol'])FXCFG[id]=fxEl(id).type==='checkbox'?fxEl(id).checked:fxEl(id).value;try{localStorage.setItem('ohsFx',JSON.stringify(FXCFG))}catch(e){}}
 function fxOptsGestos(){const st=GESTS.map(g=>g[0]).concat(GCUST.map(g=>g.name)),dy=['Deslizar para baixo','Deslizar para cima','Deslizar para a esquerda','Deslizar para a direita','Acenar','Círculo horário','Círculo anti-horário'].concat([...new Set(DY.tpl.map(x=>x.name))]);
   return['<optgroup label="Movimentos">',...dy.map(n=>`<option>${esc(n)}</option>`),'</optgroup><optgroup label="Gestos parados">',...st.map(n=>`<option>${esc(n)}</option>`),'</optgroup>'].join('')}
 function fxInit(){for(const id of['fxVanOn','fxVanOff'])fxEl(id).innerHTML=fxOptsGestos();fxEl('fxVanOn').value=FXCFG.fxVanOn||'Deslizar para baixo';fxEl('fxVanOff').value=FXCFG.fxVanOff||'Deslizar para cima';
-  for(const id of['fxFilm','fxZmMode','fxMus','fxNames','fxMag','fxWeb','fxBolt','fxShock','fxPortal','fx3d','fx3dStyle','fx3dHand','fx3dSpin','fxZoom','fxSkin','fxOrb','fxLaser','fxFlame','fxTrail','fxSpark','fxStars','fxVan','fx3dSkin','fx3dFlip','fx3dThick','fxRepul','fxZap','fx3dHide','fxMandala']){const el=fxEl(id);if(FXCFG[id]!==undefined){if(el.type==='checkbox')el.checked=FXCFG[id];else el.value=FXCFG[id]}}
-  if(!fxEl('fxSkin').value)fxEl('fxSkin').value='none';document.querySelectorAll('#hp-fx select,#hp-fx input').forEach(el=>el.addEventListener('change',fxSave))}
+  for(const id of['fxFilm','fxZmMode','fxMus','fxNames','fxMag','fxWeb','fxBolt','fxShock','fxPortal','fx3d','fx3dStyle','fx3dHand','fx3dSpin','fxZoom','fxSkin','fxOrb','fxLaser','fxFlame','fxTrail','fxSpark','fxStars','fxVan','fx3dSkin','fx3dFlip','fx3dThick','fxRepul','fxZap','fx3dHide','fxMandala','fxMdCol']){const el=fxEl(id);if(FXCFG[id]!==undefined){if(el.type==='checkbox')el.checked=FXCFG[id];else el.value=FXCFG[id]}}
+  if(!fxEl('fxSkin').value)fxEl('fxSkin').value='none';fxAllOff(false);document.querySelectorAll('#hp-fx select,#hp-fx input').forEach(el=>el.addEventListener('change',fxSave))}
+// o app sempre abre com todos os efeitos desligados (os ajustes de cada um continuam guardados)
+const FXOFF=['fxOrb','fxLaser','fxFlame','fxStars','fxSpark','fxTrail','fxMag','fxWeb','fxZap','fxBolt','fxShock','fxMandala','fxRepul','fxPortal','fx3d','fxZoom','fxVan'];
+function fxAllOff(notify){for(const id of FXOFF){const el=fxEl(id);if(el)el.checked=false}fxEl('fxSkin').value='none';const k=fxEl('fx3dSkin');if(k&&k.value!=='none'){k.value='none';if(notify)k.dispatchEvent(new Event('change'))}if(typeof FX!=='undefined'){FX.mode=0;if(FX.portals)FX.portals.length=0}
+  if(notify){fxEl('fxSkin').dispatchEvent(new Event('change'));fxSave()}}
 fxInit();
+$('fxOffAll').addEventListener('click',()=>{fxAllOff(true);$('hMsg').textContent='Todos os efeitos desligados.'});
 fxEl('fx3dSkin').addEventListener('change',()=>{if(fxEl('fx3dSkin').value!=='none'){r3Init();if(!H.on){R3.prev=true;$('fx3dPrev').textContent='⏹ Parar prévia'}}else{R3.prev=false;$('fx3dPrev').textContent='👁 Prévia sem câmera';$('hGl').style.display='none'}});
 $('fx3dPrev').addEventListener('click',()=>{R3.prev=!R3.prev;$('fx3dPrev').textContent=R3.prev?'⏹ Parar prévia':'👁 Prévia sem câmera';if(R3.prev){if(fxEl('fx3dSkin').value==='none'){fxEl('fx3dSkin').value='pele';fxSave()}r3Init()}else if(!H.on)$('hGl').style.display='none'});
 // gatilhos de gesto (chamados pelos gestos parados e pelos movimentos)
@@ -2850,7 +2857,9 @@ function fxPowers2(c,out,map,t,dt){const Ps=out.map(o=>o.img.map(q=>map(q)));
   sparkPortalDraw(c,t,dt,out)}
 // ---- círculo mágico (desenho original: anéis, faixa de símbolos inventados, estrela de 8 pontas) ----
 const MDG=(()=>{let sd=7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;const gl=[];for(let i=0;i<40;i++){const n=2+Math.floor(rnd()*3),g=[];for(let j=0;j<n;j++){const k=rnd();if(k<0.55)g.push(['l',rnd()*2-1,rnd()*2-1,rnd()*2-1,rnd()*2-1]);else if(k<0.85)g.push(['a',rnd()*0.6-0.3,rnd()*0.6-0.3,0.3+rnd()*0.5,rnd()*6,1+rnd()*3]);else g.push(['d',rnd()*1.4-0.7,rnd()*1.4-0.7])}gl.push(g)}return gl})();
-function mandalaDraw(c,st,R,t,A){const g=zapLayer(c),col=(a)=>`rgba(90,255,160,${a*A})`;g.save();
+function mandalaDraw(c,st,R,t,A){const g=zapLayer(c),org=fxEl('fxMdCol')?.value==='laranja';let inner=false;
+  // laranja: anéis de fora vermelho-alaranjados, desenho de dentro amarelo-dourado
+  const col=(a)=>org?(inner?`rgba(255,200,70,${a*A})`:`rgba(255,95,25,${a*A})`):`rgba(90,255,160,${a*A})`;g.save();
   g.transform(st.ex[0],st.ex[1],st.ey[0],st.ey[1],st.cx,st.cy);g.lineCap=g.lineJoin='round';const lw=Math.max(1.2,R*0.012);
   const ring=(r,w,a)=>{g.strokeStyle=col(a);g.lineWidth=w;g.beginPath();g.arc(0,0,r,0,Math.PI*2);g.stroke()};
   const grow=Math.min(1,A*1.2);
@@ -2861,16 +2870,16 @@ function mandalaDraw(c,st,R,t,A){const g=zapLayer(c),col=(a)=>`rgba(90,255,160,$
     g.stroke();g.restore();if(i%5===0){g.save();g.rotate(an+Math.PI/N);g.strokeStyle=col(0.7);g.lineWidth=lw*0.6;g.beginPath();g.moveTo(0,-R*0.86);g.lineTo(0,-R);g.stroke();g.restore()}}
   g.restore();
   // estrela de 8 pontas (dois quadrados) girando ao contrário
-  g.save();g.rotate(-t*0.6);g.strokeStyle=col(0.95);g.lineWidth=lw*1.1;for(const off of[0,Math.PI/4]){g.beginPath();for(let k=0;k<=4;k++){const an=off+k*Math.PI/2;const x=Math.cos(an)*R*0.84*grow,y=Math.sin(an)*R*0.84*grow;k?g.lineTo(x,y):g.moveTo(x,y)}g.stroke()}
+  inner=true;g.save();g.rotate(-t*0.6);g.strokeStyle=col(0.95);g.lineWidth=lw*1.1;for(const off of[0,Math.PI/4]){g.beginPath();for(let k=0;k<=4;k++){const an=off+k*Math.PI/2;const x=Math.cos(an)*R*0.84*grow,y=Math.sin(an)*R*0.84*grow;k?g.lineTo(x,y):g.moveTo(x,y)}g.stroke()}
   // estrela {8/3} interna
   g.strokeStyle=col(0.75);g.lineWidth=lw*0.8;g.beginPath();for(let k=0;k<=8;k++){const an=k*3*Math.PI*2/8+Math.PI/8,x=Math.cos(an)*R*0.6*grow,y=Math.sin(an)*R*0.6*grow;k?g.lineTo(x,y):g.moveTo(x,y)}g.stroke();g.restore();
   // anéis internos e marcas
   g.save();g.rotate(t*0.9);ring(R*0.5,lw*1.2,0.95);ring(R*0.44,lw*0.7,0.7);for(let i=0;i<24;i++){g.save();g.rotate(i/24*Math.PI*2);g.strokeStyle=col(0.8);g.lineWidth=lw*0.6;g.beginPath();g.moveTo(0,-R*0.44);g.lineTo(0,-R*(i%3?0.47:0.5));g.stroke();g.restore()}ring(R*0.22,lw*0.8,0.6);g.restore();
   // brilho
-  const gr=g.createRadialGradient(0,0,R*0.2,0,0,R*1.15);gr.addColorStop(0,`rgba(60,255,150,${0.05*A})`);gr.addColorStop(0.85,`rgba(60,255,150,${0.12*A})`);gr.addColorStop(1,'rgba(60,255,150,0)');g.fillStyle=gr;g.beginPath();g.arc(0,0,R*1.15,0,7);g.fill();
+  const gr=g.createRadialGradient(0,0,R*0.2,0,0,R*1.15);const gc=org?'255,90,20':'60,255,150';gr.addColorStop(0,`rgba(${org?'255,150,40':gc},${(org?0.12:0.05)*A})`);gr.addColorStop(0.85,`rgba(${gc},${0.12*A})`);gr.addColorStop(1,`rgba(${gc},0)`);g.fillStyle=gr;g.beginPath();g.arc(0,0,R*1.15,0,7);g.fill();
   g.restore();
   // faíscas verdes saindo da borda
-  if(Math.random()<0.7*A){const an=Math.random()*7,x=Math.cos(an)*R,y=Math.sin(an)*R,X=st.cx+st.ex[0]*x+st.ey[0]*y,Y=st.cy+st.ex[1]*x+st.ey[1]*y;spawn(X,Y,(Math.random()-.5)*R*0.6,(Math.random()-.5)*R*0.6,0.5,'#8affc1',R*0.012)}
+  if(Math.random()<0.7*A){const an=Math.random()*7,x=Math.cos(an)*R,y=Math.sin(an)*R,X=st.cx+st.ex[0]*x+st.ey[0]*y,Y=st.cy+st.ex[1]*x+st.ey[1]*y;if(org){for(let q=0;q<2;q++){const an2=Math.random()*7,x2=Math.cos(an2)*R*Math.random(),y2=Math.sin(an2)*R*Math.random();spawn(st.cx+st.ex[0]*x2+st.ey[0]*y2,st.cy+st.ex[1]*x2+st.ey[1]*y2,(Math.random()-.5)*R*0.3,R*(0.1+Math.random()*0.4),0.9+Math.random()*0.6,Math.random()<0.5?'#ff7a1a':'#ffb347',R*0.01,'dot',R*1.2)}}else spawn(X,Y,(Math.random()-.5)*R*0.6,(Math.random()-.5)*R*0.6,0.5,'#8affc1',R*0.012)}
   zapFlush(c,0.95)}
 // ---- portal de faíscas ----
 const SPT={};
