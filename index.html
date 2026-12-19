@@ -415,6 +415,13 @@ body.mob .hp .row{flex-wrap:wrap}
         <label class="chk"><input type="checkbox" id="fx3dHide" checked> esconder a mão de verdade atrás da 3D (aprende o fundo sozinho; fica melhor depois de mexer a mão pela tela)</label><small class="hint" id="fx3dSide"></small>
         <small class="hint" id="fx3dMsg"></small></div>
       <div id="fxXrayOpt"><label class="chk"><input type="checkbox" id="fxMus"> raio-X: mostrar músculos e tendões</label><label class="chk"><input type="checkbox" id="fxNames"> raio-X: nomes dos ossos</label><label class="chk"><input type="checkbox" id="fxFilm" checked> raio-X: tela inteira como filme de radiografia</label></div>
+      <div><b>🩻 Raio-X do rosto</b> <small class="hint">crânio que segue o rosto (gira com a cabeça, a mandíbula abre com a boca)</small>
+        <label class="chk"><input type="checkbox" id="fxSkull"> ligar o raio-X do rosto</label>
+        <label>Janela<select id="fxSkMode"><option value="pinca">🤏 na pinça: segure um canto com polegar + indicador (duas mãos em pinça = dois cantos)</option><option value="sempre">sempre no rosto</option></select></label>
+        <label>Tamanho da janela <input type="range" id="fxSkSize" min="0.6" max="1.8" step="0.05" value="1"></label>
+        <label class="chk"><input type="checkbox" id="fxSkHud" checked> mira e leituras (HUD)</label>
+        <label class="chk"><input type="checkbox" id="fxCursor"> 🟩 cursor verde com coordenadas (ponta do indicador; sem câmera, segue o mouse)</label>
+        <small class="hint">Sem câmera, os dois funcionam em modo demonstração: um crânio de exemplo aparece e a janela segue o mouse. Também funciona com um vídeo aberto em "Fonte".</small></div>
       <div><b>Poderes por gesto</b>
         <label class="chk"><input type="checkbox" id="fxOrb"> 🔮 bola de energia entre as duas mãos abertas</label>
         <label class="chk"><input type="checkbox" id="fxLaser"> 🔴 raio laser ao apontar ☝️</label>
@@ -738,7 +745,7 @@ body.mob .hp .row{flex-wrap:wrap}
 <script>
 // modo celular/tablet: abre direto no app da mão (?mao força; ?pc desliga)
 var MOB=(()=>{const q=new URLSearchParams(location.search);if(q.has('pc'))return false;if(q.has('mao')||q.has('saida'))return true;const touchOnly=matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches,ipad=/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1;return touchOnly||ipad||matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<=1024})();
-var APPV='09/12 02:40';
+var APPV='18/12 21:30';
 var SAIDA=new URLSearchParams(location.search).has('saida');
 var MOBS={facing:'user',wake:null,fill:true};
 // no celular só 2 detectores (1 e 2 mãos) são criados; este invólucro garante tempos sempre crescentes quando o mesmo detector é usado duas vezes no quadro
@@ -2230,7 +2237,7 @@ function hSrcUI(){const f=$('hSrc').value==='file';document.querySelectorAll('.h
 $('hSrc').addEventListener('change',()=>{if(H.on)hStop();hSrcUI()});hSrcUI();
 $('hFile').addEventListener('change',()=>{const f=$('hFile').files[0];$('hFileName').textContent=f?f.name:'Escolher vídeo da mão'});
 $('hRate').addEventListener('change',()=>{$('hV').playbackRate=+$('hRate').value||1});
-function hStop(){H.on=false;if(H.st)H.st.getTracks().forEach(t=>t.stop());H.st=null;if(H.file){const v=$('hV');v.pause();v.removeAttribute('src');v.load()}H.pre=null;try{H.lm&&H.lm.close()}catch(e){}try{H.face&&H.face.close()}catch(e){}try{H.gr&&H.gr.close()}catch(e){}H.gr=null;H.face=null;H.lm=null;if(H.L)for(const k in H.L){try{H.L[k]!==H.lm&&H.L[k].close()}catch(e){}}H.L=null;$('hOn').textContent=$('hSrc').value==='file'?'Abrir vídeo':'Ligar câmera';$('hRec').disabled=true;if(H.rec)hRecStop();$('hInfo').textContent='câmera desligada'}
+function hStop(){H.on=false;try{SK.fl&&SK.fl.close()}catch(e){}SK.fl=null;SK.lm=null;setTimeout(()=>{if(!SK.idle&&typeof skIdle==='function')skIdle()},50);if(H.st)H.st.getTracks().forEach(t=>t.stop());H.st=null;if(H.file){const v=$('hV');v.pause();v.removeAttribute('src');v.load()}H.pre=null;try{H.lm&&H.lm.close()}catch(e){}try{H.face&&H.face.close()}catch(e){}try{H.gr&&H.gr.close()}catch(e){}H.gr=null;H.face=null;H.lm=null;if(H.L)for(const k in H.L){try{H.L[k]!==H.lm&&H.L[k].close()}catch(e){}}H.L=null;$('hOn').textContent=$('hSrc').value==='file'?'Abrir vídeo':'Ligar câmera';$('hRec').disabled=true;if(H.rec)hRecStop();$('hInfo').textContent='câmera desligada'}
 // ângulos (graus de flexão) e pinças (mm) a partir dos pontos 3D em metros
 function hMeasure(w){const A=(a,b,c)=>{const u=[w[a].x-w[b].x,w[a].y-w[b].y,w[a].z-w[b].z],v=[w[c].x-w[b].x,w[c].y-w[b].y,w[c].z-w[b].z];return 180-Math.acos(clamp((u[0]*v[0]+u[1]*v[1]+u[2]*v[2])/((Math.hypot(...u)*Math.hypot(...v))||1),-1,1))*DEG};
   const D=(a,b)=>Math.hypot(w[a].x-w[b].x,w[a].y-w[b].y,w[a].z-w[b].z)*1000*H.cal;const ang={};for(const[f,js]of FING)for(const[j,a,b,c]of js)ang[f+' '+j]=A(a,b,c);
@@ -2483,14 +2490,14 @@ $('dRec').addEventListener('click',()=>{const nm=$('dName').value.trim();if(!nm)
 const FXCFG=(()=>{try{return JSON.parse(localStorage.getItem('ohsFx'))||{}}catch(e){return{}}})();if(FXCFG.r3v!==2){FXCFG.fx3dFlip=false;FXCFG.r3v=2}if(FXCFG.r3v2!==1){FXCFG.fx3dThick='0';FXCFG.r3v2=1}if(FXCFG.mdv!==1){FXCFG.fxRepul=false;FXCFG.mdv=1}
 const FX={waves:[],portals:[],parts:[],trails:{},vis:0,visT:0,mode:0,lastT:0,orb:0,plate:null,known:null,seg:null};
 const fxEl=id=>$(id);
-function fxSave(){for(const id of['fxFilm','fxZmMode','fxMus','fxNames','fxMag','fxWeb','fxBolt','fxShock','fxPortal','fx3d','fx3dStyle','fx3dHand','fx3dSpin','fxZoom','fxSkin','fxOrb','fxLaser','fxFlame','fxTrail','fxSpark','fxStars','fxVan','fxVanOn','fxVanOff','fx3dSkin','fx3dFlip','fx3dThick','fxRepul','fxZap','fx3dHide','fxMandala','fxMdCol'])FXCFG[id]=fxEl(id).type==='checkbox'?fxEl(id).checked:fxEl(id).value;try{localStorage.setItem('ohsFx',JSON.stringify(FXCFG))}catch(e){}}
+function fxSave(){for(const id of['fxFilm','fxZmMode','fxMus','fxNames','fxMag','fxWeb','fxBolt','fxShock','fxPortal','fx3d','fx3dStyle','fx3dHand','fx3dSpin','fxZoom','fxSkin','fxOrb','fxLaser','fxFlame','fxTrail','fxSpark','fxStars','fxVan','fxVanOn','fxVanOff','fx3dSkin','fx3dFlip','fx3dThick','fxRepul','fxZap','fx3dHide','fxMandala','fxMdCol','fxSkull','fxSkMode','fxSkSize','fxSkHud','fxCursor'])FXCFG[id]=fxEl(id).type==='checkbox'?fxEl(id).checked:fxEl(id).value;try{localStorage.setItem('ohsFx',JSON.stringify(FXCFG))}catch(e){}}
 function fxOptsGestos(){const st=GESTS.map(g=>g[0]).concat(GCUST.map(g=>g.name)),dy=['Deslizar para baixo','Deslizar para cima','Deslizar para a esquerda','Deslizar para a direita','Acenar','Círculo horário','Círculo anti-horário'].concat([...new Set(DY.tpl.map(x=>x.name))]);
   return['<optgroup label="Movimentos">',...dy.map(n=>`<option>${esc(n)}</option>`),'</optgroup><optgroup label="Gestos parados">',...st.map(n=>`<option>${esc(n)}</option>`),'</optgroup>'].join('')}
 function fxInit(){for(const id of['fxVanOn','fxVanOff'])fxEl(id).innerHTML=fxOptsGestos();fxEl('fxVanOn').value=FXCFG.fxVanOn||'Deslizar para baixo';fxEl('fxVanOff').value=FXCFG.fxVanOff||'Deslizar para cima';
-  for(const id of['fxFilm','fxZmMode','fxMus','fxNames','fxMag','fxWeb','fxBolt','fxShock','fxPortal','fx3d','fx3dStyle','fx3dHand','fx3dSpin','fxZoom','fxSkin','fxOrb','fxLaser','fxFlame','fxTrail','fxSpark','fxStars','fxVan','fx3dSkin','fx3dFlip','fx3dThick','fxRepul','fxZap','fx3dHide','fxMandala','fxMdCol']){const el=fxEl(id);if(FXCFG[id]!==undefined){if(el.type==='checkbox')el.checked=FXCFG[id];else el.value=FXCFG[id]}}
+  for(const id of['fxFilm','fxZmMode','fxMus','fxNames','fxMag','fxWeb','fxBolt','fxShock','fxPortal','fx3d','fx3dStyle','fx3dHand','fx3dSpin','fxZoom','fxSkin','fxOrb','fxLaser','fxFlame','fxTrail','fxSpark','fxStars','fxVan','fx3dSkin','fx3dFlip','fx3dThick','fxRepul','fxZap','fx3dHide','fxMandala','fxMdCol','fxSkull','fxSkMode','fxSkSize','fxSkHud','fxCursor']){const el=fxEl(id);if(FXCFG[id]!==undefined){if(el.type==='checkbox')el.checked=FXCFG[id];else el.value=FXCFG[id]}}
   if(!fxEl('fxSkin').value)fxEl('fxSkin').value='none';fxAllOff(false);document.querySelectorAll('#hp-fx select,#hp-fx input').forEach(el=>el.addEventListener('change',fxSave))}
 // o app sempre abre com todos os efeitos desligados (os ajustes de cada um continuam guardados)
-const FXOFF=['fxOrb','fxLaser','fxFlame','fxStars','fxSpark','fxTrail','fxMag','fxWeb','fxZap','fxBolt','fxShock','fxMandala','fxRepul','fxPortal','fx3d','fxZoom','fxVan'];
+const FXOFF=['fxSkull','fxCursor','fxOrb','fxLaser','fxFlame','fxStars','fxSpark','fxTrail','fxMag','fxWeb','fxZap','fxBolt','fxShock','fxMandala','fxRepul','fxPortal','fx3d','fxZoom','fxVan'];
 function fxAllOff(notify){for(const id of FXOFF){const el=fxEl(id);if(el)el.checked=false}fxEl('fxSkin').value='none';const k=fxEl('fx3dSkin');if(k&&k.value!=='none'){k.value='none';if(notify)k.dispatchEvent(new Event('change'))}if(typeof FX!=='undefined'){FX.mode=0;if(FX.portals)FX.portals.length=0}
   if(notify){fxEl('fxSkin').dispatchEvent(new Event('change'));fxSave()}}
 fxInit();
@@ -2691,7 +2698,7 @@ function fxFrame(c,out,map){const t=performance.now()/1000,dt=FX.lastT?Math.min(
   if(van||FX.vis>0)fxVanishDraw(c,map,t);
   FX._filmed=false;zoomStep(out,map);let r3=false;try{r3=r3Frame(out,map)}catch(e){console.warn(e)}try{handEraser(r3,map)}catch(e){console.warn(e)}const skin=r3?'none':fxEl('fxSkin').value;if(skin==='raiox'&&fxEl('fxFilm').checked&&!out.length){FX._filmed=true;c.fillStyle='rgba(4,6,9,.93)';c.fillRect(map.ox,map.oy,map.W,map.H)}$('fxXrayOpt').classList.toggle('hide',skin!=='raiox');if(skin!=='none')for(const o of out){const P=o.img.map(q=>map(q)),hs=Math.hypot(P[9][0]-P[0][0],P[9][1]-P[0][1])||40;
     if(skin==='raiox')drawXrayReal(c,P,hs,{muscle:fxEl('fxMus').checked,names:fxEl('fxNames').checked,film:fxEl('fxFilm').checked},map);else if(['holo','ouro','pixel','eletrica','fumaca'].includes(skin))drawSkin2(c,P,hs,skin,t);else if(['anatomia','cromo','escamas'].includes(skin)||skin.startsWith('g_'))drawSkin3(c,P,hs,skin,t);else drawSkin(c,P,hs,skin,t,dt,o,map)}
-  zoomHud(c);if(skin==='raiox')xrayFilmFinish(c,map);fxPowers(c,out,map,t,dt);fxPowers2(c,out,map,t,dt);draw3DHand(out);fxStepParts(dt);fxDrawParts(c)}
+  zoomHud(c);if(skin==='raiox')xrayFilmFinish(c,map);fxPowers(c,out,map,t,dt);fxPowers2(c,out,map,t,dt);draw3DHand(out);fxStepParts(dt);fxDrawParts(c);try{const dp=devicePixelRatio||1;skullFrame(c,out,map,c.canvas.width/dp,c.canvas.height/dp,false)}catch(e){console.warn(e)}}
 
 /* ---------- mão 3D realista: modelo "generic-hand" do WebXR Input Profiles (licença MIT, Meta/W3C)
    malha com esqueleto de 25 ossos, movida pelos 21 pontos do MediaPipe e renderizada com materiais físicos (Three.js) ---------- */
@@ -3082,6 +3089,131 @@ function zoomStep(out,map){const mode=fxEl('fxZmMode').value,on=fxEl('fxZoom').c
 function zoomHud(c){if(!ZM.show)return;const{a,b}=ZM.show;c.save();c.strokeStyle='rgba(255,255,255,.9)';c.setLineDash([6,6]);c.lineWidth=2;c.beginPath();c.moveTo(...a);c.lineTo(...b);c.stroke();c.setLineDash([]);const m=L2D(a,b,0.5),txt=`🔍 ${fmt(ZM.z,1)}×`;c.font='800 22px Manrope,sans-serif';const tw=c.measureText(txt).width;c.fillStyle='rgba(0,0,0,.6)';c.fillRect(m[0]-tw/2-10,m[1]-34,tw+20,32);c.fillStyle='#fff';c.fillText(txt,m[0]-tw/2,m[1]-11);c.restore()}
 $('zmIn').addEventListener('click',()=>{ZM.z=ZM.tz=clamp(ZM.z*1.25,1,5);zoomApply()});$('zmOut').addEventListener('click',()=>{ZM.z=ZM.tz=clamp(ZM.z/1.25,1,5);if(ZM.z===1){ZM.x=ZM.y=0}zoomApply()});$('zmReset').addEventListener('click',()=>{ZM.z=ZM.tz=1;ZM.x=ZM.y=0;zoomApply()});
 
+/* ---------- raio-X do rosto: crânio desenhado preso aos pontos do rosto, janela pela pinça, HUD e cursor verde ---------- */
+const SKF={OVAL:[10,338,297,332,284,251,389,356,454,323,361,288,397,365,379,378,400,377,152,148,176,149,150,136,172,58,132,93,234,127,162,21,54,103,67,109],
+  EL:[33,246,161,160,159,158,157,173,133,155,154,153,145,144,163,7],ER:[263,466,388,387,386,385,384,398,362,382,381,380,374,373,390,249],
+  BL:[70,63,105,66,107],BR:[300,293,334,296,336],UO:[61,185,40,39,37,0,267,269,270,409,291],UI:[78,191,80,81,82,13,312,311,310,415,308],
+  LI:[78,95,88,178,87,14,317,402,318,324,308],LO:[61,146,91,181,84,17,314,405,321,375,291],NOSE:[168,6,4,1,2,98,327]};
+const FLMODEL='https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
+const SK={fl:null,loading:false,t:0,lm:null,lmT:0,rect:null,hist:[],frame:0,mouse:null,idle:false,G:null};
+async function skReady(){if(SK.fl||SK.loading||!H.vis)return;SK.loading=true;try{SK.fl=await H.vis.mod.FaceLandmarker.createFromOptions(H.vis.fs,{baseOptions:{modelAssetPath:FLMODEL,delegate:H.vis.dv},runningMode:'VIDEO',numFaces:1,minFaceDetectionConfidence:0.5,minTrackingConfidence:0.5})}catch(e){console.warn('rosto indisponível',e);$('fxState').textContent='Não consegui carregar o detector de rosto (sem internet?).'}SK.loading=false}
+function skDetect(){const v=$('hV');if(!SK.fl||v.readyState<2)return;const t=Math.max(Math.round(performance.now()),SK.t+1);SK.t=t;try{const r=SK.fl.detectForVideo(v,t);if(r.faceLandmarks&&r.faceLandmarks[0]){SK.lm=r.faceLandmarks[0];SK.lmT=t}}catch(e){}}
+// pontos do rosto na tela, filtrados (suaviza sem atrasar os movimentos grandes)
+function skGeom(lm,map){const P={},all=new Set([...SKF.OVAL,...SKF.EL,...SKF.ER,...SKF.BL,...SKF.BR,...SKF.UO,...SKF.UI,...SKF.LI,...SKF.LO,...SKF.NOSE]);
+  const prev=SK.G&&SK.G._P;for(const i of all){const q=map(lm[i]);if(prev&&prev[i]){const d=Math.hypot(q[0]-prev[i][0],q[1]-prev[i][1]),a=clamp(d/6,0.35,1);q[0]=prev[i][0]+(q[0]-prev[i][0])*a;q[1]=prev[i][1]+(q[1]-prev[i][1])*a}P[i]=q}
+  const g=k=>SKF[k].map(i=>P[i]);return{_P:P,oval:g('OVAL'),el:g('EL'),er:g('ER'),bl:g('BL'),br:g('BR'),uo:g('UO'),ui:g('UI'),li:g('LI'),lo:g('LO'),nose:g('NOSE'),z:lm[1].z-lm[234].z*0.5-lm[454].z*0.5}}
+// rosto de demonstração (sem câmera): mesmas listas de pontos, geradas por forma
+function skDemo(W,Hh,t){const s=Math.min(W,Hh)*0.14,cx=W/2,cy=Hh*0.42,yaw=Math.sin(t*0.55)*0.38,pit=Math.sin(t*0.37)*0.12,jaw=Math.max(0,Math.sin(t*1.25))*0.32;
+  const pr=(x,y,z)=>{const X=x*Math.cos(yaw)+z*Math.sin(yaw),Z=-x*Math.sin(yaw)+z*Math.cos(yaw),Y=y*Math.cos(pit)-Z*Math.sin(pit);return[cx+X*s,cy+Y*s]};
+  const a=1.55,b=2.05,oval=[];for(let k=0;k<36;k++){const th=k/36*Math.PI*2;let x=Math.sin(th)*a,y=-Math.cos(th)*b+0.45;if(y>0.45){x*=1-0.3*((y-0.45)/b)**2;y+=jaw*(y-0.45)/b*1.1}oval.push(pr(x,y,0.55*Math.max(0,1-(x/a)**2)))}
+  const eye=sg=>Array.from({length:16},(_,j)=>{const f=Math.PI-j/16*Math.PI*2;return pr(sg*(0.5-0.22*Math.cos(f)),-0.09*Math.sin(f),0.2)});
+  const brow=sg=>[0,1,2,3,4].map(j=>pr(sg*(0.85-j*0.16),-0.36-0.06*Math.sin(j/4*Math.PI),0.25));
+  const lip=(dy,bow,jw)=>Array.from({length:11},(_,i)=>{const u=i/10,x=-0.55+1.1*u,sn=Math.sin(Math.PI*u);return pr(x,1.5+dy+bow*sn+jw*jaw*sn*0.9+(jw?jaw*0.15:0),0.55-0.3*(x/0.55)**2)});
+  return{oval,el:eye(-1),er:eye(1),bl:brow(-1),br:brow(1),uo:lip(-0.04,-0.1,0),ui:lip(0,-0.02,0),li:lip(0,0.02,1),lo:lip(0.06,0.12,1),
+    nose:[pr(0,-0.05,0.3),pr(0,0.3,0.45),pr(0,0.88,0.75),pr(0,0.98,0.8),pr(0,1.12,0.6),pr(-0.32,1.04,0.45),pr(0.32,1.04,0.45)],demo:true,yaw,pit,jaw}}
+const qA=(a,b)=>[a[0]+b[0],a[1]+b[1]],qS=(a,b)=>[a[0]-b[0],a[1]-b[1]],qK=(a,k)=>[a[0]*k,a[1]*k],qL=(a,b,u)=>[a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u],qD=(a,b)=>a[0]*b[0]+a[1]*b[1],qM=A=>qK(A.reduce((s,p)=>qA(s,p),[0,0]),1/A.length);
+function skPath(c,pts,closed){if(pts.length<2)return;c.moveTo(...(closed?qL(pts[pts.length-1],pts[0],0.5):pts[0]));const n=pts.length;
+  for(let i=closed?0:1;i<(closed?n:n-1);i++){const p=pts[i],q=pts[(i+1)%n];c.quadraticCurveTo(p[0],p[1],(p[0]+q[0])/2,(p[1]+q[1])/2)}if(closed)c.closePath();else c.lineTo(...pts[n-1])}
+function skFrame3(G){const cL=qM(G.el),cR=qM(G.er),O=qL(cL,cR,0.5),ipd=Math.hypot(cR[0]-cL[0],cR[1]-cL[1])||40,ex=qK(qS(cR,cL),1/ipd);let ey=[-ex[1],ex[0]];if(qD(qS(G.oval[18],O),ey)<0)ey=qK(ey,-1);
+  return{cL,cR,O,ipd,ex,ey,W:(u,v)=>qA(O,qA(qK(ex,u*ipd),qK(ey,v*ipd)))}}
+// o crânio (traço próprio, estilo gravura com brilho)
+function drawSkull(c,G,F,opt){const{O,ipd,ex,ey,W}=F,lw=clamp(ipd*0.02,0.7,3.2),col='rgba(238,234,255,.95)',glow='rgba(160,130,255,.9)',dark='rgba(6,5,18,.78)';
+  const loc=p=>{const d=qS(p,O);return[qD(d,ex)/ipd,qD(d,ey)/ipd]};c.save();c.lineJoin='round';c.lineCap='round';
+  // crânio: metade de cima do contorno do rosto, um pouco maior e mais alta (a testa óssea sobe além da pele)
+  const up=[...G.oval.slice(28),...G.oval.slice(0,9)].map(p=>{const[u,v]=loc(p);return W(u*1.06,v<0?v*1.12-0.12:v)});
+  const low=G.oval.slice(8,29).map((p,i,A)=>{const[u,v]=loc(p),k=Math.abs(i-10)/10;return W(u*(0.9+0.06*(1-k)),v)});
+  const head=[...up,...low.slice(1,-1)];
+  // pele escurecida atrás do osso
+  c.beginPath();skPath(c,G.oval.map(p=>qL(O,p,1.08)),true);const rg=c.createRadialGradient(O[0],O[1]+ipd*0.6,ipd*0.2,O[0],O[1]+ipd*0.6,ipd*2.4);rg.addColorStop(0,'rgba(20,14,48,.55)');rg.addColorStop(1,'rgba(8,6,22,.82)');c.fillStyle=rg;c.fill();
+  c.beginPath();skPath(c,head,true);const bg=c.createRadialGradient(O[0],O[1]+ipd*0.3,ipd*0.3,O[0],O[1]+ipd*0.3,ipd*2.6);bg.addColorStop(0,'rgba(235,230,255,.42)');bg.addColorStop(0.6,'rgba(200,190,255,.22)');bg.addColorStop(1,'rgba(160,140,255,.10)');c.fillStyle=bg;c.shadowColor=glow;c.shadowBlur=ipd*0.25;c.fill();c.shadowBlur=0;
+  // hachuras dentro do crânio
+  c.save();c.beginPath();skPath(c,head,true);c.clip();c.strokeStyle='rgba(240,236,255,.16)';c.lineWidth=lw*0.55;const n0=O,dg=qK(qA(ex,ey),1/Math.SQRT2),pp=[-dg[1],dg[0]];
+  for(let k=-40;k<=40;k++){const a=qA(n0,qK(pp,k*ipd*0.07));c.beginPath();c.moveTo(...qA(a,qK(dg,-ipd*4)));c.lineTo(...qA(a,qK(dg,ipd*4)));c.stroke()}c.restore();
+  const S=(pts,closed,w=1,a=1)=>{c.beginPath();skPath(c,pts,closed);c.globalAlpha=a;c.lineWidth=lw*w;c.strokeStyle=col;c.shadowColor=glow;c.shadowBlur=lw*7;c.stroke();c.shadowBlur=0;c.globalAlpha=1};
+  const Fd=(pts)=>{c.beginPath();skPath(c,pts,true);c.fillStyle=dark;c.fill()};
+  S(up,false,1.4);S(low,false,1.3);
+  // linha temporal e sutura coronal
+  for(const sg of[-1,1])S([0,1,2,3,4,5].map(j=>W(sg*(1.05-j*0.05),-0.35-j*0.22)),false,0.5,0.55);
+  const cor=[];for(let j=0;j<=24;j++){const u=-1.15+2.3*j/24,v=-1.35-0.5*(1-(u/1.15)**2)+(j%2?0.035:-0.035);cor.push(W(u,v))}S(cor,false,0.55,0.7);
+  // órbitas: escuras, maiores que o olho, com anéis de profundidade
+  for(const[E,B]of[[G.el,G.bl],[G.er,G.br]]){const ce=qM(E),sg=Math.sign(qD(qS(ce,O),ex))||1,oc0=qA(ce,qA(qK(ex,sg*0.03*ipd),qK(ey,-0.04*ipd))),orb=Array.from({length:16},(_,j)=>{const f=Math.PI-j/16*Math.PI*2,cs=Math.cos(f),sn=Math.sin(f),e=0.6,u=Math.sign(cs)*Math.abs(cs)**e*0.36,v=-Math.sign(sn)*Math.abs(sn)**e*(sn>0?0.3:0.33)+(cs<0?0.04:0)*(sn<0?1:0);return qA(oc0,qA(qK(ex,u*ipd*sg*-1),qK(ey,v*ipd)))});
+    Fd(orb);S(orb,true,1.3);S(orb.map(p=>qL(ce,p,0.8)),true,0.5,0.45);S(orb.map(p=>qL(ce,p,0.6)),true,0.4,0.25);
+    S(B.map(p=>qA(p,qK(ey,0.05*ipd))),false,0.9,0.8);const top=qL(orb[4],orb[5],0.5);c.beginPath();c.arc(...qA(top,qK(ey,-0.1*ipd)),lw*0.9,0,7);c.fillStyle=col;c.fill();
+    // zigomático: do canto de fora da órbita até a orelha
+    const oc=orb[0],ear=W(sg*1.42,0.55);S([oc,qA(qL(oc,ear,0.45),qK(ey,0.22*ipd)),ear],false,1.1);S([qA(oc,qK(ey,0.25*ipd)),qA(qL(oc,ear,0.5),qK(ey,0.38*ipd)),qA(ear,qK(ey,0.12*ipd))],false,0.7,0.7);
+    c.beginPath();c.arc(...qA(orb[12],qK(ey,0.22*ipd)),lw*0.9,0,7);c.fillStyle=col;c.fill()}
+  // abertura nasal (pera) e ossos nasais
+  const[nb,n6,n4,n1,n2,aL,aR]=G.nose,ntop=qL(n6,n4,0.25),nbot=qA(qL(aL,aR,0.5),qK(ey,0.03*ipd)),hw=Math.hypot(aR[0]-aL[0],aR[1]-aL[1])*0.36,nmid=qL(ntop,nbot,0.7);
+  const pear=[ntop,qA(qL(ntop,nmid,0.5),qK(ex,hw*0.45)),qA(nmid,qK(ex,hw)),qA(nbot,qK(ex,hw*0.55)),nbot,qA(nbot,qK(ex,-hw*0.55)),qA(nmid,qK(ex,-hw)),qA(qL(ntop,nmid,0.5),qK(ex,-hw*0.45))];
+  Fd(pear);S(pear,true,1.2);S([qL(ntop,nbot,0.35),nbot],false,0.5,0.6);for(const sg of[-1,1])S([qA(nb,qK(ex,sg*0.07*ipd)),qA(ntop,qK(ex,sg*0.1*ipd))],false,0.8);
+  // dentes: arco reamostrado ao longo da boca (mais largo que os lábios), coroas com raízes, incisivos maiores no meio
+  const mc=qL(qM(G.ui),qM(G.li),0.5),resamp=(A,n,wid)=>{const L=[0];for(let i=1;i<A.length;i++)L.push(L[i-1]+Math.hypot(...qS(A[i],A[i-1])));const T=L[L.length-1]||1;return Array.from({length:n},(_,k)=>{const d=k/(n-1)*T;let i=1;while(i<A.length-1&&L[i]<d)i++;const u=(d-L[i-1])/((L[i]-L[i-1])||1);return qA(mc,qK(qS(qL(A[i-1],A[i],u),mc),wid))})};
+  const NT=13,upT=resamp(G.ui,NT,1.12),lo2=resamp(G.li,NT,1.05),hT=0.2*ipd,gu=upT.map((p,i)=>qA(p,qK(ey,-hT*(1-0.35*Math.abs(i-6)/6)))),gl=lo2.map((p,i)=>qA(p,qK(ey,hT*0.95*(1-0.35*Math.abs(i-6)/6))));
+  const tooth=(t0,t1,b0,b1,dir)=>{const tip=qA(qL(b0,b1,0.5),qK(ey,dir*0.025*ipd));c.beginPath();c.moveTo(...t0);c.lineTo(...t1);c.lineTo(...b1);c.quadraticCurveTo(...tip,...b0);c.closePath();
+    const g=c.createLinearGradient(...qL(t0,t1,0.5),...tip);g.addColorStop(0,'rgba(200,195,255,.25)');g.addColorStop(1,'rgba(250,248,255,.75)');c.fillStyle=g;c.fill();c.lineWidth=lw*0.7;c.strokeStyle=col;c.shadowColor=glow;c.shadowBlur=lw*4;c.stroke();c.shadowBlur=0;
+    c.globalAlpha=0.5;c.lineWidth=lw*0.5;c.beginPath();const r0=qL(t0,t1,0.5);c.moveTo(...r0);c.lineTo(...qA(r0,qK(ey,-dir*0.12*ipd)));c.stroke();c.globalAlpha=1};
+  for(let i=0;i<NT-1;i++){tooth(gu[i],gu[i+1],upT[i],upT[i+1],1);tooth(gl[i],gl[i+1],lo2[i],lo2[i+1],-1)}
+  S(gu.map(p=>qA(p,qK(ey,-0.03*ipd))),false,0.8,0.8);S(gl.map(p=>qA(p,qK(ey,0.03*ipd))),false,0.8,0.8);
+  // maxila: do canto dos dentes até o zigomático
+  for(const sg of[-1,1]){const e=sg>0?gu[NT-1]:gu[0];S([e,W(sg*0.95,0.95),W(sg*1.2,0.6)],false,0.8,0.7)}
+  // mandíbula: ramo até o côndilo perto da orelha, linha milo-hióidea e forames mentuais
+  for(const[sg,gi]of[[1,4],[-1,16]]){const go=low[gi],cd=W(sg*1.3,0.62);S([go,qL(go,cd,0.5),cd],false,1.1);S([gl[sg>0?NT-1:0],qA(qL(gl[sg>0?10:0],go,0.6),qK(ey,0.12*ipd)),go],false,0.6,0.6)}
+  const chin=low[10];for(const sg of[-1,1]){c.beginPath();c.arc(...qA(qL(gl[5],chin,0.45),qK(ex,sg*0.38*ipd)),lw*0.9,0,7);c.fillStyle=col;c.fill()}S([qA(chin,qK(ex,-0.25*ipd)),qA(chin,qK(ey,-0.12*ipd)),qA(chin,qK(ex,0.25*ipd))],false,0.6,0.7);
+  c.restore()}
+// janela de raio-X: pinça segura um canto; com as duas mãos em pinça, cada uma segura um canto
+function skLens(out,map,G,F){const mode=$('fxSkMode').value,now=performance.now();let tgt=null;
+  if(mode==='sempre'&&G){const xs=G.oval.map(p=>p[0]),ys=G.oval.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),m=F.ipd*0.35;tgt=[x0-m,y0-m*2.2,x1+m,y1+m*0.6]}
+  else{const pins=[];for(const o of out){const P=o.img.map(q=>map(q)),hs=Math.hypot(P[9][0]-P[0][0],P[9][1]-P[0][1])||40;if(Math.hypot(P[4][0]-P[8][0],P[4][1]-P[8][1])<hs*0.55)pins.push(qL(P[4],P[8],0.5))}
+    const sz=(+$('fxSkSize').value||1)*(F?F.ipd*4.1:Math.min(map.W,map.H)*0.32),cx=F?F.O[0]:map.ox+map.W/2;
+    if(pins.length>=2){const[a,b]=pins;tgt=[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1])];if(tgt[2]-tgt[0]<40||tgt[3]-tgt[1]<40)tgt=null}
+    else if(pins.length){const p=pins[0],w=sz,h=sz*1.15;const cy=F?F.O[1]+F.ipd*0.6:map.oy+map.H/2,ya=p[1]>=cy?[p[1]-h,p[1]]:[p[1],p[1]+h];tgt=p[0]>=cx?[p[0]-w,ya[0],p[0],ya[1]]:[p[0],ya[0],p[0]+w,ya[1]]}
+    else if(SK.mouse&&now-SK.mouse.t<4000){const p=SK.mouse,w=sz,h=sz*1.15;tgt=[p.x-w/2,p.y-h/2,p.x+w/2,p.y+h/2]}}
+  if(tgt){SK.lastHold=now;if(!SK.rect)SK.rect=tgt.slice();else SK.rect=SK.rect.map((v,i)=>v+(tgt[i]-v)*0.45);SK.alpha=Math.min(1,(SK.alpha||0)+0.15)}
+  else if(SK.rect){if(now-(SK.lastHold||0)>900)SK.alpha=Math.max(0,(SK.alpha||0)-0.06);if(SK.alpha<=0)SK.rect=null}
+  return SK.rect&&SK.alpha>0?{r:SK.rect,a:SK.alpha}:null}
+const MONO='600 10px ui-monospace,Consolas,monospace';
+function skBrackets(c,x0,y0,x1,y1,col,L,lw){c.strokeStyle=col;c.lineWidth=lw;c.beginPath();for(const[x,y,sx,sy]of[[x0,y0,1,1],[x1,y0,-1,1],[x0,y1,1,-1],[x1,y1,-1,-1]]){c.moveTo(x,y+sy*L);c.lineTo(x,y);c.lineTo(x+sx*L,y)}c.stroke()}
+function skHud(c,G,F,L){const t=performance.now()/1000,{O,ipd,ex,ey,W}=F;c.save();c.font=MONO;c.strokeStyle='rgba(255,255,255,.55)';c.fillStyle='rgba(255,255,255,.8)';c.lineWidth=1;
+  // mira: vertical pelo nariz, horizontal pelos olhos, quadradinhos nos pontos
+  c.setLineDash([2,4]);c.beginPath();c.moveTo(...W(0,-2.1));c.lineTo(...W(0,3.2));c.moveTo(...W(-1.9,0));c.lineTo(...W(1.9,0));c.stroke();c.setLineDash([]);
+  const pts=[G.oval[0],G.nose[3],G.oval[18],F.cL,F.cR,G.uo[0],G.uo[10]];for(const p of pts){c.strokeRect(p[0]-3,p[1]-3,6,6)}
+  if(!L){c.restore();return}const[x0,y0,x1,y1]=L.r;c.globalAlpha=L.a;
+  skBrackets(c,x0,y0,x1,y1,'rgba(255,255,255,.95)',Math.min(18,(x1-x0)*0.12),1.6);c.strokeStyle='rgba(255,255,255,.35)';c.setLineDash([3,5]);c.strokeRect(x0+4,y0+4,x1-x0-8,y1-y0-8);c.setLineDash([]);
+  c.beginPath();const mx=(x0+x1)/2,my=(y0+y1)/2;c.moveTo(mx-5,my);c.lineTo(mx+5,my);c.moveTo(mx,my-5);c.lineTo(mx,my+5);c.stroke();
+  // leituras ao lado da janela
+  const yaw=G.demo?G.yaw*57.3:clamp(qD(qS(G.nose[3],O),ex)/ipd*70,-80,80),pit=G.demo?G.pit*57.3:clamp((qD(qS(G.nose[3],O),ey)/ipd-0.95)*-60,-60,60);
+  const jaw=Math.hypot(...qS(qM(G.li),qM(G.ui)))/ipd;SK.hist.push(jaw);if(SK.hist.length>48)SK.hist.shift();SK.frame++;
+  const right=x1+120<c.canvas.width/(devicePixelRatio||1),tx=right?x1+10:x0-112;
+  const lines=[`XR-SCAN  ${(0.5+0.5*Math.sin(t*3.1)).toFixed(4)}`,`YAW  ${(yaw>=0?'+':'')+yaw.toFixed(1)}°`,`PITCH ${(pit>=0?'+':'')+pit.toFixed(1)}°`,`JAW  ${jaw.toFixed(3)}`,`IPD  ${ipd.toFixed(0)} px`,`FRAME ${String(SK.frame%100000).padStart(5,'0')}`];
+  lines.forEach((s,i)=>c.fillText(s,tx,y0+12+i*13));c.beginPath();SK.hist.forEach((v,i)=>{const x=tx+i*2,y=y0+100-clamp(v*60,0,22)-Math.sin(t*9+i*0.9)*2;i?c.lineTo(x,y):c.moveTo(x,y)});c.stroke();
+  c.setLineDash([1,4]);c.beginPath();c.moveTo(right?x1:x0,y0+12);c.lineTo(tx+(right?-4:100),y0+8);c.stroke();c.setLineDash([]);c.restore()}
+// cursor verde: cantoneiras na ponta do indicador (ou no mouse), com a coordenada ao vivo
+function skCursor(c,out,map,W,Hh){const pts=[];for(const o of out){const p=map(o.img[8]);pts.push({p,nx:o.img[8].x,ny:o.img[8].y,id:o.nm})}
+  if(!pts.length&&SK.mouse&&performance.now()-SK.mouse.t<4000)pts.push({p:[SK.mouse.x,SK.mouse.y],nx:SK.mouse.x/W,ny:SK.mouse.y/Hh,id:'m'});
+  SK.cur=SK.cur||{};c.save();c.font='600 12px ui-monospace,Consolas,monospace';c.shadowColor='rgba(60,255,90,.8)';c.shadowBlur=6;
+  for(const q of pts){const s=SK.cur[q.id]=SK.cur[q.id]||{x:q.p[0],y:q.p[1],nx:q.nx,ny:q.ny};s.x+=(q.p[0]-s.x)*0.5;s.y+=(q.p[1]-s.y)*0.5;s.nx+=(q.nx-s.nx)*0.5;s.ny+=(q.ny-s.ny)*0.5;
+    const r=14;skBrackets(c,s.x-r,s.y-r,s.x+r,s.y+r,'#5cff5c',7,1.8);c.fillStyle='#5cff5c';c.fillText(`X ${s.nx.toFixed(4)}`,s.x+r+6,s.y-2);c.fillText(`Y ${s.ny.toFixed(4)}`,s.x+r+6,s.y+12)}
+  c.restore()}
+// tudo junto, chamado a cada quadro (com câmera, por fxFrame; sem câmera, pelo laço de demonstração)
+function skullFrame(c,out,map,W,Hh,demo){const on=$('fxSkull').checked;if(on||$('fxCursor').checked){}else{SK.G=null;return}
+  if(on){let G=null;if(demo)G=skDemo(W,Hh,performance.now()/1000);else{skReady();skDetect();if(SK.lm&&performance.now()-SK.lmT<500)G=skGeom(SK.lm,map)}SK.G=G;
+    const F=G?skFrame3(G):null,L=skLens(out,map,G,F);
+    if(G&&L){const[x0,y0,x1,y1]=L.r;c.save();c.globalAlpha=L.a;c.beginPath();c.rect(x0,y0,x1-x0,y1-y0);c.clip();drawSkull(c,G,F);
+      // as mãos dentro da janela também viram raio-X
+      for(const o of out){const P=o.img.map(q=>map(q)),hs=Math.hypot(P[9][0]-P[0][0],P[9][1]-P[0][1])||40;try{drawXrayReal(c,P,hs,{muscle:false,names:false,film:false},map)}catch(e){}}c.restore()}
+    else if(!G&&L){const[x0,y0,x1,y1]=L.r;c.save();c.globalAlpha=L.a;c.font=MONO;c.fillStyle='rgba(255,255,255,.8)';c.fillText(SK.fl?'procurando rosto…':'carregando detector de rosto…',x0+8,y0+18);c.restore()}
+    if(G&&$('fxSkHud').checked)skHud(c,G,F,L);else if(L){const[x0,y0,x1,y1]=L.r;c.save();c.globalAlpha=L.a;skBrackets(c,x0,y0,x1,y1,'rgba(255,255,255,.95)',16,1.6);c.restore()}}
+  if($('fxCursor').checked)skCursor(c,out,map,W,Hh)}
+// sem câmera: o efeito roda sozinho com um rosto de demonstração e segue o mouse (ou o dedo na tela)
+function skIdle(){if(H.on||!($('fxSkull').checked||$('fxCursor').checked)){SK.idle=false;return}SK.idle=true;const cv=$('hCv'),box=$('hBox'),W=box.clientWidth,Hh=box.clientHeight,dpr=devicePixelRatio||1;
+  if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(Hh*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(Hh*dpr)}const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,Hh);
+  const map=p=>[p.x*W,p.y*Hh];map.W=W;map.H=Hh;map.ox=0;map.oy=0;map.k=1;
+  if(!SK.mouse&&$('fxSkMode').value!=='sempre'){SK.mouse={x:W*0.5,y:Hh*0.42,t:performance.now(),auto:true}}if(SK.mouse&&SK.mouse.auto)SK.mouse.t=performance.now();
+  try{skullFrame(c,[],map,W,Hh,true)}catch(e){console.warn(e)}
+  c.save();c.font='600 12px Manrope,sans-serif';c.fillStyle='rgba(255,255,255,.55)';c.fillText('demonstração sem câmera · mexa o mouse (ou o dedo) sobre a imagem',12,Hh-14);c.restore();requestAnimationFrame(skIdle)}
+(()=>{const box=$('hBox');const mv=e=>{const b=box.getBoundingClientRect();SK.mouse={x:e.clientX-b.left,y:e.clientY-b.top,t:performance.now()}};box.addEventListener('pointermove',mv);box.addEventListener('pointerdown',mv);
+  box.addEventListener('pointerleave',()=>{SK.mouse=null});for(const id of['fxSkull','fxCursor','fxSkMode'])$(id).addEventListener('change',()=>{if(!SK.idle)skIdle();if(!$('fxSkull').checked){SK.rect=null;SK.lm=null}})})();
+window.__ohsSK={SK,SKF,skDemo};
 /* ---------- raio-X realista: filme escuro, tecido mole difuso, ossos com cortical, espaços articulares e granulação ---------- */
 const GRAIN=(()=>{const g=document.createElement('canvas');g.width=g.height=128;const x=g.getContext('2d'),im=x.createImageData(128,128);for(let i=0;i<im.data.length;i+=4){const v=Math.random()*255;im.data[i]=im.data[i+1]=im.data[i+2]=v;im.data[i+3]=26}x.putImageData(im,0,0);return g})();
 const shrink=(a,b,k)=>[L2D(a,b,k),L2D(b,a,k)];
