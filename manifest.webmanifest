@@ -1,19 +1,40 @@
 {
-  "name": "Mão ao vivo",
-  "short_name": "Mão ao vivo",
-  "description": "Rastreamento da mão, gestos, jogos e efeitos 3D pela câmera do celular.",
+  "name": "+mov",
+  "short_name": "+mov",
+  "description": "Análise de movimento pela câmera: agachamento, movimentos do corpo inteiro e mão ao vivo.",
   "start_url": "./index.html?mao",
   "scope": "./",
   "display": "fullscreen",
-  "display_override": ["fullscreen", "standalone"],
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
   "orientation": "any",
-  "background_color": "#0b0d10",
-  "theme_color": "#0b0d10",
+  "background_color": "#0a0a0a",
+  "theme_color": "#0a0a0a",
   "lang": "pt-BR",
   "icons": [
-    {"src": "icones/mao-192.png", "sizes": "192x192", "type": "image/png"},
-    {"src": "icones/mao-512.png", "sizes": "512x512", "type": "image/png"},
-    {"src": "icones/mao-192-mask.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable"},
-    {"src": "icones/mao-512-mask.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+    {
+      "src": "icones/mov-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icones/mov-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icones/mov-192-mask.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icones/mov-512-mask.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }

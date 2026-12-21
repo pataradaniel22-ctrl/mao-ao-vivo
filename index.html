@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0b0d10"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Mão ao vivo"><link rel="apple-touch-icon" href="icones/mao-192.png">
-<title>Overhead Squat 3D</title>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0a0a0a"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="+mov"><link rel="apple-touch-icon" href="icones/mov-180.png"><link rel="icon" type="image/png" sizes="64x64" href="icones/mov-64.png"><link rel="icon" href="icones/mov.ico" sizes="any">
+<title>+mov</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
 <style>
@@ -858,7 +858,7 @@ body.app-hand #appTitle{font-size:clamp(48px,6.5vw,96px)}
 <script>
 // modo celular/tablet: abre direto no app da mão (?mao força; ?pc desliga)
 var MOB=(()=>{const q=new URLSearchParams(location.search);if(q.has('pc'))return false;if(q.has('mao')||q.has('saida'))return true;const touchOnly=matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches,ipad=/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1;return touchOnly||ipad||matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<=1024})();
-var APPV='21/12 14:00';
+var APPV='21/12 14:30';
 var SAIDA=new URLSearchParams(location.search).has('saida');
 var MOBS={facing:'user',wake:null,fill:true};
 // no celular só 2 detectores (1 e 2 mãos) são criados; este invólucro garante tempos sempre crescentes quando o mesmo detector é usado duas vezes no quadro
@@ -3805,7 +3805,7 @@ setMode('vid');
 
 window.__ohs={H,S,L,V,parseBVH,takeFromBVH,analyzeTake,fkFrame,run,liveStep,newSession,setMode,hipSignal,findOffset,camCalib,vAnalyze,vShowSync,vRender,vGoto};
 // site público (GitHub Pages): só o app da mão
-(function pubInit(){if(!/\.github\.io$/.test(location.hostname)&&!new URLSearchParams(location.search).has('somao'))return;document.body.classList.add('pub');try{setMode('hand')}catch(e){}$('appNav').style.display='none';$('appTitle').textContent='mão';document.title='Mão ao vivo';const l=$('appLede');if(l)l.textContent='Rastreamento das mãos pela câmera: medidas, gestos, jogos e efeitos 3D. Tudo roda no seu aparelho; nenhuma imagem sai dele.';const o=[...$('hDet').options].find(x=>x.value==='wilor');if(o)o.remove()})();
+(function pubInit(){if(!/\.github\.io$/.test(location.hostname)&&!new URLSearchParams(location.search).has('somao'))return;document.body.classList.add('pub');try{setMode('hand')}catch(e){}$('appNav').style.display='none';$('appTitle').textContent='mão';document.title='+mov · mão';const l=$('appLede');if(l)l.textContent='Rastreamento das mãos pela câmera: medidas, gestos, jogos e efeitos 3D. Tudo roda no seu aparelho; nenhuma imagem sai dele.';const o=[...$('hDet').options].find(x=>x.value==='wilor');if(o)o.remove()})();
 // tela cheia do vídeo da mão (computador)
 (function(){const box=$('hBox'),fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
   const tog=()=>{if(fsEl()){(document.exitFullscreen||document.webkitExitFullscreen).call(document)}else{(box.requestFullscreen||box.webkitRequestFullscreen).call(box)}};
@@ -4146,7 +4146,7 @@ $('myoCalOff').addEventListener('click',()=>{MYO.refUser=null;$('myoMsg').textCo
   $('mFull').addEventListener('click',()=>{const el=document.documentElement;if(document.fullscreenElement||document.webkitFullscreenElement){(document.exitFullscreen||document.webkitExitFullscreen).call(document)}else{(el.requestFullscreen||el.webkitRequestFullscreen).call(el)}});
   // opção nos Ajustes: recolher os controles sozinho
   const cfg=$('hp-cfg');if(cfg){const l=document.createElement('label');l.className='chk';l.innerHTML='<input type="checkbox" id="mAuto"> celular: recolher os botões sozinho depois de 4 s';cfg.prepend(l);$('mAuto').checked=MS.auto!==false;$('mAuto').addEventListener('change',()=>{MS.auto=$('mAuto').checked;msave();poke()})}
-  if(SAIDA){B.classList.add('saida');document.title='Mão ao vivo – câmera virtual';
+  if(SAIDA){B.classList.add('saida');document.title='+mov – câmera virtual';
     // câmera e espelho ficam em Ajustes; a saída não é espelhada (o Meet/Zoom já espelha a sua prévia)
     const cfg2=$('hp-cfg'),box=document.createElement('div');box.className='grid2';box.style.marginBottom='8px';box.append($('hCam').closest('label'),$('hMirror').closest('label'));cfg2.prepend(box);
     $('hMirror').checked=MS.mir===true;$('hMirror').addEventListener('change',()=>{MS.mir=$('hMirror').checked;msave()});

@@ -1,6 +1,6 @@
-// Mão ao vivo: guarda o app e os modelos para abrir rápido; a página é sempre buscada nova quando há internet.
-const CACHE='mao-v3';
-const SHELL=['./manifest.webmanifest','./icones/mao-192.png','./icones/mao-512.png','./modelos/generic-hand/left.glb','./modelos/generic-hand/right.glb'];
+// +mov: guarda o app e os modelos para abrir rápido; a página é sempre buscada nova quando há internet.
+const CACHE='mov-v4';
+const SHELL=['./manifest.webmanifest','./icones/mov-192.png','./icones/mov-512.png','./modelos/generic-hand/left.glb','./modelos/generic-hand/right.glb'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>Promise.all(SHELL.map(u=>c.add(u).catch(()=>{})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;const u=new URL(r.url);
