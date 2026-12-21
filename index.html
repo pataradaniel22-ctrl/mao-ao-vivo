@@ -211,10 +211,121 @@ body.mob .hp .row{flex-wrap:wrap}
   body.mob #mTab{left:auto;right:0;bottom:50%;width:30px;height:84px;border-radius:14px 0 0 14px;transform:translate(200%,50%)}
   body.mob.mhide:not(.msheet) #mTab{transform:translate(0,50%)}
 }
+/* ================= REPAGINAÇÃO "lab." =================
+   Editorial e técnico: cinza-papel, tinta preta, tipografia enorme em caixa baixa com ponto final,
+   rótulos pequenos em caixa alta, cantos retos, blocos de cor chapada. Câmera sempre em primeiro plano.
+   Cada área tem sua cor: Overhead Squat = laranja, Movimentos complexos = azul, Mão ao vivo = lima. */
+:root{--bg:light-dark(#ececea,#0d0d0d);--panel:light-dark(#f6f6f4,#151515);--ink:light-dark(#0a0a0a,#f1f1ee);--mute:light-dark(#6b6b68,#9a9a96);--line:light-dark(#0a0a0a22,#ffffff22);
+  --acc:#ff4a24;--acc-ink:#fff;--rad:0px;--mono:"IBM Plex Mono",ui-monospace,Consolas,monospace}
+body.app-ohs{--acc:#ff4a24;--acc-ink:#fff;--data:#ff4a24}
+body.app-cx{--acc:#2d5bff;--acc-ink:#fff;--data:#2d5bff}
+body.app-hand{--acc:#c6f21a;--acc-ink:#0a0a0a;--data:light-dark(#4f6b00,#c6f21a)}
+body{background:var(--bg);font:15px/1.5 Manrope,"Helvetica Neue",Arial,system-ui,sans-serif;letter-spacing:-.005em}
+::selection{background:var(--acc);color:var(--acc-ink)}
+/* ---- cabeçalho: barra fina + título gigante ---- */
+header.band{padding:0 max(3vw,16px);position:relative}
+header .wrap{max-width:1480px;display:grid;grid-template-columns:1fr;position:relative}
+header .wrap::before{content:"+mov";position:absolute;left:0;top:18px;font:800 20px/1 Manrope,sans-serif;letter-spacing:-.04em}
+#appNav{order:1;margin:0;padding:14px 0 14px 90px;border:0;border-bottom:1.5px solid var(--ink);border-radius:0;width:100%;gap:28px;background:none}
+#appNav button{min-height:30px;padding:0;border:0;border-radius:0;background:none;color:var(--ink);font:800 11px/1 Manrope,sans-serif;letter-spacing:.14em;text-transform:uppercase;position:relative;opacity:.55}
+#appNav button:hover{opacity:1}
+#appNav button[aria-pressed=true]{background:none;color:var(--ink);opacity:1}
+#appNav button[aria-pressed=true]::after{content:"";position:absolute;left:0;right:0;bottom:-15px;height:5px;background:var(--acc)}
+#appNav button[data-app=ohs]::before{content:"01 ";opacity:.5}#appNav button[data-app=cx]::before{content:"02 ";opacity:.5}#appNav button[data-app=hand]::before{content:"03 ";opacity:.5}
+#appTitle{order:2;font:800 clamp(64px,11vw,168px)/.86 Manrope,"Helvetica Neue",sans-serif;letter-spacing:-.065em;margin:clamp(22px,4vw,46px) 0 6px;text-transform:lowercase}
+#appTitle::after{content:"";display:inline-block;width:.16em;height:.16em;background:var(--acc);margin-left:.03em}
+#appLede{order:3;max-width:62ch;font-size:13px;line-height:1.55;color:var(--mute);margin:8px 0 18px;padding-left:14px;border-left:5px solid var(--acc)}
+header .wrap::after{position:absolute;right:0;top:78px;writing-mode:vertical-rl;font:800 11px/1.15 Manrope,sans-serif;letter-spacing:.16em;text-transform:uppercase;border-right:1.5px solid var(--ink);padding-right:8px;white-space:pre;color:var(--ink)}
+body.app-ohs header .wrap::after{content:"NASM · 3D\A OVERHEAD SQUAT"}
+body.app-cx header .wrap::after{content:"CORPO INTEIRO · 3D\A MOVIMENTOS"}
+body.app-hand header .wrap::after{content:"21 PONTOS · 60 FPS\A MÃO AO VIVO"}
+@media(max-width:760px){header .wrap::after{display:none}#appNav{gap:16px;padding-left:72px}#appNav button::before{display:none}}
+main.band{padding-left:max(3vw,16px);padding-right:max(3vw,16px)}
+main .wrap{max-width:1480px}
+/* ---- seções: chapadas, sem caixa arredondada ---- */
+.card{background:transparent;border:0;border-top:1.5px solid var(--ink);border-radius:0;padding:18px 0 26px;margin-top:22px}
+.card>h2{display:flex;align-items:center;gap:10px;font:800 12px/1 Manrope,sans-serif;letter-spacing:.14em;text-transform:uppercase;margin:0 0 16px}
+.card>h2::before{content:"";width:12px;height:12px;background:var(--acc);flex:none}
+h3{font:800 11px/1.2 Manrope,sans-serif;letter-spacing:.13em;text-transform:uppercase}
+.hint{font-size:13px}
+/* ---- botões: retos, caixa alta; o principal é o bloco de cor; seta → no fim ---- */
+button,.btn{font:800 11.5px/1 Manrope,sans-serif;letter-spacing:.1em;text-transform:uppercase;min-height:42px;padding:0 16px;border-radius:0;border:1.5px solid var(--ink);background:transparent;color:var(--ink);transition:background .15s,color .15s}
+button:hover:not(:disabled){background:var(--ink);color:var(--bg)}
+button.pri{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+button.pri::after{content:"  →";font-weight:400}
+button.pri:hover:not(:disabled){background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,input:focus-visible,select:focus-visible,label.drop:focus-within{outline:3px solid var(--acc);outline-offset:2px}
+input[type=number],input[type=text],input:not([type]),select{font:600 14px Manrope,sans-serif;border:0;border-bottom:1.5px solid var(--ink);border-radius:0;background:transparent;min-height:40px;padding:4px 2px}
+input[type=checkbox],input[type=radio],input[type=range]{accent-color:var(--acc)}
+label{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+label select,label input{text-transform:none;letter-spacing:0;color:var(--ink)}
+label.chk{font-size:13px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--ink)}
+.drop{border:1.5px dashed var(--ink);border-radius:0;background:var(--panel)}
+.drop.big{padding:46px 22px}.drop.big b{font:800 clamp(22px,3vw,34px)/1.05 Manrope,sans-serif;letter-spacing:-.03em;text-transform:lowercase}
+.drop.big b::after{content:" ↓";color:var(--acc)}
+.drop.on,.drop:hover{border-color:var(--acc);border-style:solid}
+details summary{font:800 11px Manrope,sans-serif;letter-spacing:.12em;text-transform:uppercase;min-height:36px;display:flex;align-items:center}
+/* ---- abas internas: texto em caixa alta com barra de cor embaixo ---- */
+.tabs,.htabs{gap:0;border-bottom:1.5px solid var(--ink);margin:18px 0 0}
+.tabs button,.htabs button{border:0;border-radius:0;background:none;color:var(--mute);min-height:44px;padding:0 18px;position:relative}
+.tabs button:hover,.htabs button:hover{background:none;color:var(--ink)}
+.tabs button[aria-pressed=true],.htabs button[aria-pressed=true]{background:none;color:var(--ink)}
+.tabs button[aria-pressed=true]::after,.htabs button[aria-pressed=true]::after{content:"";position:absolute;left:0;right:0;bottom:-1.5px;height:5px;background:var(--acc)}
+/* ---- câmera e vídeo: palco principal, com bloco de cor deslocado atrás ---- */
+.cam,.view{border-radius:var(--rad);border:0}
+.cam{box-shadow:14px 14px 0 var(--acc)}
+.cam .tag,.view .tag{font:800 10.5px/1 Manrope,sans-serif;letter-spacing:.14em;text-transform:uppercase;background:var(--acc);color:var(--acc-ink);border-radius:0;padding:6px 9px;left:0;top:0}
+#hFull,#hLines{border-radius:0;font:800 10.5px/1 Manrope,sans-serif;letter-spacing:.12em;text-transform:uppercase;background:#0a0a0acc;padding:9px 12px;top:0}
+#hFull{right:0}#hLines{right:112px}
+.livestage,.hstage{margin:4px 14px 30px 0}
+/* Mão ao vivo: câmera logo abaixo do título, controles numa faixa embaixo dela */
+#handSec{display:flex;flex-direction:column}
+#handSec>h2{order:-10}#handSec>.hstage{order:-9}#handSec>.row:has(#hOn){order:-8}#handSec>.row:has(#hSrc){order:-7}#handSec>.grid2.hCamOnly{order:-6}#handSec>p.hint{order:-5;max-width:80ch}
+.hstage{grid-template-columns:minmax(0,1fr) minmax(280px,360px);gap:26px}
+.hstage .cam{max-height:80vh}
+.hpanel{border-left:1.5px solid var(--ink);padding-left:16px;max-height:80vh}
+#handSec>.row:has(#hOn){background:var(--ink);color:var(--bg);padding:10px 12px;margin:0 14px 8px 0;gap:14px}
+#handSec>.row:has(#hOn) button{border-color:var(--bg);color:var(--bg)}#handSec>.row:has(#hOn) button.pri{border-color:var(--acc);color:var(--acc-ink)}
+#handSec>.row:has(#hOn) button:hover:not(:disabled){background:var(--bg);color:var(--ink)}
+#handSec>.row:has(#hOn) label,#handSec>.row:has(#hOn) .chk,#handSec>.row:has(#hOn) .msg{color:var(--bg)}
+#handSec>.grid2.hCamOnly,#handSec>.row:has(#hSrc){margin-right:14px}
+/* Overhead Squat ao vivo: câmeras primeiro */
+#liveSec{display:flex;flex-direction:column}
+#liveSec>h2{order:-10}#liveSec>.livestage{order:-9}#liveSec>.row{order:-8}#liveSec>.hud{order:-7}
+#liveSec>.row,#cxSec .row:has(#cxGo){background:var(--ink);color:var(--bg);padding:10px 12px;margin-right:14px}
+#liveSec>.row button,#cxSec .row:has(#cxGo) button{border-color:var(--bg);color:var(--bg)}#liveSec>.row button.pri,#cxSec .row:has(#cxGo) button.pri{border-color:var(--acc);color:var(--acc-ink)}
+#liveSec>.row .msg,#cxSec .row:has(#cxGo) .msg{color:var(--bg)}
+/* números e painéis de dados */
+.kpi,.live div,.nc,.comp article,.p3d,.gcard,.ns{border-radius:0;border-color:var(--line)}
+.kpi b,.big,.ring b,.nm b{letter-spacing:-.04em}
+.big{font:800 clamp(56px,8vw,96px)/.9 Manrope,sans-serif}
+.live b{font-family:var(--mono)}
+.chip,.pill,.gtag,.reps span{border-radius:0}
+.pbar{border-radius:0;height:30px;background:var(--panel);border:1.5px solid var(--ink)}.pbar i{background:var(--acc)}
+.view.orbit{background:#151515}
+table th{font:800 10.5px Manrope,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+.phbar,.tline{border-radius:0}
+/* blocos de efeitos da mão: grade de fichas numeradas */
+#hp-fx .grid2>div{border-top:1.5px solid var(--ink);padding-top:10px}
+#hp-fx .grid2>div>b:first-child{font:800 15px/1.2 Manrope,sans-serif;letter-spacing:-.01em;text-transform:lowercase}
+#fxOffAll{background:var(--ink);color:var(--bg)}
+/* celular: mantém a câmera em tela cheia; só herda cores e tipografia */
+body.mob .cam{box-shadow:none}
+body.mob #mBar button,body.mob #mSheet .mHead button{letter-spacing:0;text-transform:none}
+body.mob #mBar #mOn{background:var(--acc);color:var(--acc-ink)}
+body.mob #mSheet{border-radius:0}
+body.mob #mSheet .htabs{border-bottom:1.5px solid var(--ink)}
+body.pub header .wrap::before{content:"+mão"}
+.drop{text-transform:none;letter-spacing:0;font-weight:500;color:var(--ink)}
+.drop .hint{display:block;margin-top:10px;font-size:13px;text-transform:none;letter-spacing:0;font-weight:500}
+#appTitle{font-size:clamp(52px,8.5vw,128px);margin:clamp(18px,3vw,34px) 0 0;padding-bottom:.12em}
+#appLede{margin-top:4px}
+.livestage{gap:30px}
+body.app-hand #appTitle{font-size:clamp(48px,6.5vw,96px)}
 </style><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
 
 <header class="band"><div class="wrap">
-  <h1 id="appTitle">Overhead Squat 3D</h1>
+  <h1 id="appTitle">squat</h1>
   <nav class="apps" id="appNav" aria-label="Área do app"><button data-app="ohs" aria-pressed="true">Overhead Squat</button><button data-app="cx" aria-pressed="false">Movimentos complexos</button><button data-app="hand" aria-pressed="false">Mão ao vivo</button></nav>
   <p class="lede" id="appLede">Avaliação do Overhead Squat pelo protocolo da NASM. Envie ou grave o vídeo: o app conta as repetições, mede os ângulos e amplitudes de cada articulação, mostra as compensações com imagens e dá uma nota de 0 a 100. O 3D preciso usa o RGB MoCap no seu computador.</p>
 </div></header>
@@ -747,7 +858,7 @@ body.mob .hp .row{flex-wrap:wrap}
 <script>
 // modo celular/tablet: abre direto no app da mão (?mao força; ?pc desliga)
 var MOB=(()=>{const q=new URLSearchParams(location.search);if(q.has('pc'))return false;if(q.has('mao')||q.has('saida'))return true;const touchOnly=matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches,ipad=/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1;return touchOnly||ipad||matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<=1024})();
-var APPV='21/12 13:10';
+var APPV='21/12 14:00';
 var SAIDA=new URLSearchParams(location.search).has('saida');
 var MOBS={facing:'user',wake:null,fill:true};
 // no celular só 2 detectores (1 e 2 mãos) são criados; este invólucro garante tempos sempre crescentes quando o mesmo detector é usado duas vezes no quadro
@@ -1167,7 +1278,7 @@ $('mp').addEventListener('click',async()=>{const msg=$('inMsg');msg.classList.re
 S.mode='vid';
 function setMode(m){S.mode=m;const app=m==='cx'?'cx':m==='hand'?'hand':'ohs';document.body.classList.remove('app-ohs','app-cx','app-hand');document.body.classList.add('app-'+app);
   document.querySelectorAll('#appNav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.app===app));$('cxSec').classList.toggle('hide',m!=='cx');$('handSec').classList.toggle('hide',m!=='hand');
-  $('appTitle').textContent={ohs:'Overhead Squat 3D',cx:'Movimentos complexos',hand:'Mão ao vivo'}[app];$('appLede').classList.toggle('hide',app!=='ohs');$('tabLive').setAttribute('aria-pressed',m==='live');$('tabFile').setAttribute('aria-pressed',m==='file');$('tabVid').setAttribute('aria-pressed',m==='vid');
+  $('appTitle').textContent={ohs:'squat',cx:'movimento',hand:'mão'}[app];$('appLede').classList.toggle('hide',app!=='ohs');$('tabLive').setAttribute('aria-pressed',m==='live');$('tabFile').setAttribute('aria-pressed',m==='file');$('tabVid').setAttribute('aria-pressed',m==='vid');
   $('liveSec').classList.toggle('hide',m!=='live');$('input').classList.toggle('hide',m!=='file');$('vidSec').classList.toggle('hide',m!=='vid');
   document.querySelectorAll('.fileOnly').forEach(e=>e.classList.toggle('hide',m!=='file'&&m!=='cx'));
   const has=m==='hand'?false:m==='cx'?!!(S.take&&S.cx):m==='live'?L.reps.length>0:m==='vid'?!!V.res:!!S.take;$('results').classList.toggle('hide',!has);
@@ -3694,7 +3805,7 @@ setMode('vid');
 
 window.__ohs={H,S,L,V,parseBVH,takeFromBVH,analyzeTake,fkFrame,run,liveStep,newSession,setMode,hipSignal,findOffset,camCalib,vAnalyze,vShowSync,vRender,vGoto};
 // site público (GitHub Pages): só o app da mão
-(function pubInit(){if(!/\.github\.io$/.test(location.hostname)&&!new URLSearchParams(location.search).has('somao'))return;document.body.classList.add('pub');try{setMode('hand')}catch(e){}$('appNav').style.display='none';$('appTitle').textContent='Mão ao vivo';document.title='Mão ao vivo';const l=$('appLede');if(l)l.textContent='Rastreamento das mãos pela câmera: medidas, gestos, jogos e efeitos 3D. Tudo roda no seu aparelho; nenhuma imagem sai dele.';const o=[...$('hDet').options].find(x=>x.value==='wilor');if(o)o.remove()})();
+(function pubInit(){if(!/\.github\.io$/.test(location.hostname)&&!new URLSearchParams(location.search).has('somao'))return;document.body.classList.add('pub');try{setMode('hand')}catch(e){}$('appNav').style.display='none';$('appTitle').textContent='mão';document.title='Mão ao vivo';const l=$('appLede');if(l)l.textContent='Rastreamento das mãos pela câmera: medidas, gestos, jogos e efeitos 3D. Tudo roda no seu aparelho; nenhuma imagem sai dele.';const o=[...$('hDet').options].find(x=>x.value==='wilor');if(o)o.remove()})();
 // tela cheia do vídeo da mão (computador)
 (function(){const box=$('hBox'),fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
   const tog=()=>{if(fsEl()){(document.exitFullscreen||document.webkitExitFullscreen).call(document)}else{(box.requestFullscreen||box.webkitRequestFullscreen).call(box)}};
