@@ -419,6 +419,8 @@ body.mob .hp .row{flex-wrap:wrap}
         <label class="chk"><input type="checkbox" id="fxSkull"> ligar o raio-X do rosto</label>
         <label>Janela<select id="fxSkMode"><option value="pinca">🤏 na pinça: segure um canto com polegar + indicador (duas mãos em pinça = dois cantos)</option><option value="sempre">sempre no rosto</option></select></label>
         <label>Tamanho da janela <input type="range" id="fxSkSize" min="0.6" max="1.8" step="0.05" value="1"></label>
+        <label class="chk"><input type="checkbox" id="fxSk3d" checked> crânio 3D real (anatomia do BodyParts3D)</label>
+        <label>Brilho do crânio <input type="range" id="fxSkGlow" min="0.4" max="2" step="0.05" value="1"></label>
         <label class="chk"><input type="checkbox" id="fxSkHud" checked> mira e leituras (HUD)</label>
         <label class="chk"><input type="checkbox" id="fxCursor"> 🟩 cursor verde com coordenadas (ponta do indicador; sem câmera, segue o mouse)</label>
         <small class="hint">Sem câmera, os dois funcionam em modo demonstração: um crânio de exemplo aparece e a janela segue o mouse. Também funciona com um vídeo aberto em "Fonte".</small></div>
@@ -745,7 +747,7 @@ body.mob .hp .row{flex-wrap:wrap}
 <script>
 // modo celular/tablet: abre direto no app da mão (?mao força; ?pc desliga)
 var MOB=(()=>{const q=new URLSearchParams(location.search);if(q.has('pc'))return false;if(q.has('mao')||q.has('saida'))return true;const touchOnly=matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches,ipad=/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1;return touchOnly||ipad||matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<=1024})();
-var APPV='18/12 21:30';
+var APPV='21/12 12:30';
 var SAIDA=new URLSearchParams(location.search).has('saida');
 var MOBS={facing:'user',wake:null,fill:true};
 // no celular só 2 detectores (1 e 2 mãos) são criados; este invólucro garante tempos sempre crescentes quando o mesmo detector é usado duas vezes no quadro
@@ -2490,11 +2492,11 @@ $('dRec').addEventListener('click',()=>{const nm=$('dName').value.trim();if(!nm)
 const FXCFG=(()=>{try{return JSON.parse(localStorage.getItem('ohsFx'))||{}}catch(e){return{}}})();if(FXCFG.r3v!==2){FXCFG.fx3dFlip=false;FXCFG.r3v=2}if(FXCFG.r3v2!==1){FXCFG.fx3dThick='0';FXCFG.r3v2=1}if(FXCFG.mdv!==1){FXCFG.fxRepul=false;FXCFG.mdv=1}
 const FX={waves:[],portals:[],parts:[],trails:{},vis:0,visT:0,mode:0,lastT:0,orb:0,plate:null,known:null,seg:null};
 const fxEl=id=>$(id);
-function fxSave(){for(const id of['fxFilm','fxZmMode','fxMus','fxNames','fxMag','fxWeb','fxBolt','fxShock','fxPortal','fx3d','fx3dStyle','fx3dHand','fx3dSpin','fxZoom','fxSkin','fxOrb','fxLaser','fxFlame','fxTrail','fxSpark','fxStars','fxVan','fxVanOn','fxVanOff','fx3dSkin','fx3dFlip','fx3dThick','fxRepul','fxZap','fx3dHide','fxMandala','fxMdCol','fxSkull','fxSkMode','fxSkSize','fxSkHud','fxCursor'])FXCFG[id]=fxEl(id).type==='checkbox'?fxEl(id).checked:fxEl(id).value;try{localStorage.setItem('ohsFx',JSON.stringify(FXCFG))}catch(e){}}
+function fxSave(){for(const id of['fxFilm','fxZmMode','fxMus','fxNames','fxMag','fxWeb','fxBolt','fxShock','fxPortal','fx3d','fx3dStyle','fx3dHand','fx3dSpin','fxZoom','fxSkin','fxOrb','fxLaser','fxFlame','fxTrail','fxSpark','fxStars','fxVan','fxVanOn','fxVanOff','fx3dSkin','fx3dFlip','fx3dThick','fxRepul','fxZap','fx3dHide','fxMandala','fxMdCol','fxSkull','fxSkMode','fxSkSize','fxSkHud','fxCursor','fxSk3d','fxSkGlow'])FXCFG[id]=fxEl(id).type==='checkbox'?fxEl(id).checked:fxEl(id).value;try{localStorage.setItem('ohsFx',JSON.stringify(FXCFG))}catch(e){}}
 function fxOptsGestos(){const st=GESTS.map(g=>g[0]).concat(GCUST.map(g=>g.name)),dy=['Deslizar para baixo','Deslizar para cima','Deslizar para a esquerda','Deslizar para a direita','Acenar','Círculo horário','Círculo anti-horário'].concat([...new Set(DY.tpl.map(x=>x.name))]);
   return['<optgroup label="Movimentos">',...dy.map(n=>`<option>${esc(n)}</option>`),'</optgroup><optgroup label="Gestos parados">',...st.map(n=>`<option>${esc(n)}</option>`),'</optgroup>'].join('')}
 function fxInit(){for(const id of['fxVanOn','fxVanOff'])fxEl(id).innerHTML=fxOptsGestos();fxEl('fxVanOn').value=FXCFG.fxVanOn||'Deslizar para baixo';fxEl('fxVanOff').value=FXCFG.fxVanOff||'Deslizar para cima';
-  for(const id of['fxFilm','fxZmMode','fxMus','fxNames','fxMag','fxWeb','fxBolt','fxShock','fxPortal','fx3d','fx3dStyle','fx3dHand','fx3dSpin','fxZoom','fxSkin','fxOrb','fxLaser','fxFlame','fxTrail','fxSpark','fxStars','fxVan','fx3dSkin','fx3dFlip','fx3dThick','fxRepul','fxZap','fx3dHide','fxMandala','fxMdCol','fxSkull','fxSkMode','fxSkSize','fxSkHud','fxCursor']){const el=fxEl(id);if(FXCFG[id]!==undefined){if(el.type==='checkbox')el.checked=FXCFG[id];else el.value=FXCFG[id]}}
+  for(const id of['fxFilm','fxZmMode','fxMus','fxNames','fxMag','fxWeb','fxBolt','fxShock','fxPortal','fx3d','fx3dStyle','fx3dHand','fx3dSpin','fxZoom','fxSkin','fxOrb','fxLaser','fxFlame','fxTrail','fxSpark','fxStars','fxVan','fx3dSkin','fx3dFlip','fx3dThick','fxRepul','fxZap','fx3dHide','fxMandala','fxMdCol','fxSkull','fxSkMode','fxSkSize','fxSkHud','fxCursor','fxSk3d','fxSkGlow']){const el=fxEl(id);if(FXCFG[id]!==undefined){if(el.type==='checkbox')el.checked=FXCFG[id];else el.value=FXCFG[id]}}
   if(!fxEl('fxSkin').value)fxEl('fxSkin').value='none';fxAllOff(false);document.querySelectorAll('#hp-fx select,#hp-fx input').forEach(el=>el.addEventListener('change',fxSave))}
 // o app sempre abre com todos os efeitos desligados (os ajustes de cada um continuam guardados)
 const FXOFF=['fxSkull','fxCursor','fxOrb','fxLaser','fxFlame','fxStars','fxSpark','fxTrail','fxMag','fxWeb','fxZap','fxBolt','fxShock','fxMandala','fxRepul','fxPortal','fx3d','fxZoom','fxVan'];
@@ -3105,7 +3107,7 @@ function skGeom(lm,map){const P={},all=new Set([...SKF.OVAL,...SKF.EL,...SKF.ER,
 // rosto de demonstração (sem câmera): mesmas listas de pontos, geradas por forma
 function skDemo(W,Hh,t){const s=Math.min(W,Hh)*0.14,cx=W/2,cy=Hh*0.42,yaw=Math.sin(t*0.55)*0.38,pit=Math.sin(t*0.37)*0.12,jaw=Math.max(0,Math.sin(t*1.25))*0.32;
   const pr=(x,y,z)=>{const X=x*Math.cos(yaw)+z*Math.sin(yaw),Z=-x*Math.sin(yaw)+z*Math.cos(yaw),Y=y*Math.cos(pit)-Z*Math.sin(pit);return[cx+X*s,cy+Y*s]};
-  const a=1.55,b=2.05,oval=[];for(let k=0;k<36;k++){const th=k/36*Math.PI*2;let x=Math.sin(th)*a,y=-Math.cos(th)*b+0.45;if(y>0.45){x*=1-0.3*((y-0.45)/b)**2;y+=jaw*(y-0.45)/b*1.1}oval.push(pr(x,y,0.55*Math.max(0,1-(x/a)**2)))}
+  const a=1.2,b=1.95,oval=[];for(let k=0;k<36;k++){const th=k/36*Math.PI*2;let x=Math.sin(th)*a,y=-Math.cos(th)*b+0.45;if(y>0.45){x*=1-0.3*((y-0.45)/b)**2;y+=jaw*(y-0.45)/b*1.1}oval.push(pr(x,y,0.55*Math.max(0,1-(x/a)**2)))}
   const eye=sg=>Array.from({length:16},(_,j)=>{const f=Math.PI-j/16*Math.PI*2;return pr(sg*(0.5-0.22*Math.cos(f)),-0.09*Math.sin(f),0.2)});
   const brow=sg=>[0,1,2,3,4].map(j=>pr(sg*(0.85-j*0.16),-0.36-0.06*Math.sin(j/4*Math.PI),0.25));
   const lip=(dy,bow,jw)=>Array.from({length:11},(_,i)=>{const u=i/10,x=-0.55+1.1*u,sn=Math.sin(Math.PI*u);return pr(x,1.5+dy+bow*sn+jw*jaw*sn*0.9+(jw?jaw*0.15:0),0.55-0.3*(x/0.55)**2)});
@@ -3116,6 +3118,7 @@ function skPath(c,pts,closed){if(pts.length<2)return;c.moveTo(...(closed?qL(pts[
   for(let i=closed?0:1;i<(closed?n:n-1);i++){const p=pts[i],q=pts[(i+1)%n];c.quadraticCurveTo(p[0],p[1],(p[0]+q[0])/2,(p[1]+q[1])/2)}if(closed)c.closePath();else c.lineTo(...pts[n-1])}
 function skFrame3(G){const cL=qM(G.el),cR=qM(G.er),O=qL(cL,cR,0.5),ipd=Math.hypot(cR[0]-cL[0],cR[1]-cL[1])||40,ex=qK(qS(cR,cL),1/ipd);let ey=[-ex[1],ex[0]];if(qD(qS(G.oval[18],O),ey)<0)ey=qK(ey,-1);
   return{cL,cR,O,ipd,ex,ey,W:(u,v)=>qA(O,qA(qK(ex,u*ipd),qK(ey,v*ipd)))}}
+function skDark(c,G,F){const{O,ipd}=F;c.save();c.beginPath();skPath(c,G.oval.map(p=>qL(O,p,1.12)),true);const rg=c.createRadialGradient(O[0],O[1]+ipd*0.6,ipd*0.2,O[0],O[1]+ipd*0.6,ipd*2.6);rg.addColorStop(0,'rgba(14,10,34,.7)');rg.addColorStop(1,'rgba(6,5,18,.9)');c.fillStyle=rg;c.fill();c.restore()}
 // o crânio (traço próprio, estilo gravura com brilho)
 function drawSkull(c,G,F,opt){const{O,ipd,ex,ey,W}=F,lw=clamp(ipd*0.02,0.7,3.2),col='rgba(238,234,255,.95)',glow='rgba(160,130,255,.9)',dark='rgba(6,5,18,.78)';
   const loc=p=>{const d=qS(p,O);return[qD(d,ex)/ipd,qD(d,ey)/ipd]};c.save();c.lineJoin='round';c.lineCap='round';
@@ -3123,8 +3126,7 @@ function drawSkull(c,G,F,opt){const{O,ipd,ex,ey,W}=F,lw=clamp(ipd*0.02,0.7,3.2),
   const up=[...G.oval.slice(28),...G.oval.slice(0,9)].map(p=>{const[u,v]=loc(p);return W(u*1.06,v<0?v*1.12-0.12:v)});
   const low=G.oval.slice(8,29).map((p,i,A)=>{const[u,v]=loc(p),k=Math.abs(i-10)/10;return W(u*(0.9+0.06*(1-k)),v)});
   const head=[...up,...low.slice(1,-1)];
-  // pele escurecida atrás do osso
-  c.beginPath();skPath(c,G.oval.map(p=>qL(O,p,1.08)),true);const rg=c.createRadialGradient(O[0],O[1]+ipd*0.6,ipd*0.2,O[0],O[1]+ipd*0.6,ipd*2.4);rg.addColorStop(0,'rgba(20,14,48,.55)');rg.addColorStop(1,'rgba(8,6,22,.82)');c.fillStyle=rg;c.fill();
+  skDark(c,G,F);
   c.beginPath();skPath(c,head,true);const bg=c.createRadialGradient(O[0],O[1]+ipd*0.3,ipd*0.3,O[0],O[1]+ipd*0.3,ipd*2.6);bg.addColorStop(0,'rgba(235,230,255,.42)');bg.addColorStop(0.6,'rgba(200,190,255,.22)');bg.addColorStop(1,'rgba(160,140,255,.10)');c.fillStyle=bg;c.shadowColor=glow;c.shadowBlur=ipd*0.25;c.fill();c.shadowBlur=0;
   // hachuras dentro do crânio
   c.save();c.beginPath();skPath(c,head,true);c.clip();c.strokeStyle='rgba(240,236,255,.16)';c.lineWidth=lw*0.55;const n0=O,dg=qK(qA(ex,ey),1/Math.SQRT2),pp=[-dg[1],dg[0]];
@@ -3198,7 +3200,9 @@ function skCursor(c,out,map,W,Hh){const pts=[];for(const o of out){const p=map(o
 function skullFrame(c,out,map,W,Hh,demo){const on=$('fxSkull').checked;if(on||$('fxCursor').checked){}else{SK.G=null;return}
   if(on){let G=null;if(demo)G=skDemo(W,Hh,performance.now()/1000);else{skReady();skDetect();if(SK.lm&&performance.now()-SK.lmT<500)G=skGeom(SK.lm,map)}SK.G=G;
     const F=G?skFrame3(G):null,L=skLens(out,map,G,F);
-    if(G&&L){const[x0,y0,x1,y1]=L.r;c.save();c.globalAlpha=L.a;c.beginPath();c.rect(x0,y0,x1-x0,y1-y0);c.clip();drawSkull(c,G,F);
+    if(G&&L){const[x0,y0,x1,y1]=L.r;c.save();c.globalAlpha=L.a;c.beginPath();c.rect(x0,y0,x1-x0,y1-y0);c.clip();
+      let done3=false;if($('fxSk3d').checked){sk3Load();if(SK3.st===2){skDark(c,G,F);try{done3=sk3Render(c,demo?sk3Demo(W,Hh,G):sk3FromFace(SK.lm,map),W,Hh,L.a)}catch(e){console.warn(e)}}}
+      if(!done3)drawSkull(c,G,F);
       // as mãos dentro da janela também viram raio-X
       for(const o of out){const P=o.img.map(q=>map(q)),hs=Math.hypot(P[9][0]-P[0][0],P[9][1]-P[0][1])||40;try{drawXrayReal(c,P,hs,{muscle:false,names:false,film:false},map)}catch(e){}}c.restore()}
     else if(!G&&L){const[x0,y0,x1,y1]=L.r;c.save();c.globalAlpha=L.a;c.font=MONO;c.fillStyle='rgba(255,255,255,.8)';c.fillText(SK.fl?'procurando rosto…':'carregando detector de rosto…',x0+8,y0+18);c.restore()}
@@ -3214,6 +3218,49 @@ function skIdle(){if(H.on||!($('fxSkull').checked||$('fxCursor').checked)){SK.id
 (()=>{const box=$('hBox');const mv=e=>{const b=box.getBoundingClientRect();SK.mouse={x:e.clientX-b.left,y:e.clientY-b.top,t:performance.now()}};box.addEventListener('pointermove',mv);box.addEventListener('pointerdown',mv);
   box.addEventListener('pointerleave',()=>{SK.mouse=null});for(const id of['fxSkull','fxCursor','fxSkMode'])$(id).addEventListener('change',()=>{if(!SK.idle)skIdle();if(!$('fxSkull').checked){SK.rect=null;SK.lm=null}})})();
 window.__ohsSK={SK,SKF,skDemo};
+/* ---------- crânio 3D real (BodyParts3D, CC BY 4.0): ajustado aos pontos do rosto, mandíbula abre com a boca ---------- */
+const SK3={st:0,T:null,ren:null,cv:null,scene:null,cam:null,root:null,jaw:null,ex:null,M:null};
+const SK3A={nasion:[0,0,0],eyeR:[-32,8,-14],eyeL:[32,8,-14],sub:[0,-12,-31],lip:[0,-10,-76],cheekR:[-62,44,-31],cheekL:[60,44,-31]};
+async function sk3Load(){if(SK3.st)return;SK3.st=1;try{const T=SK3.T=await import('three');const{GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');
+  const g=await new Promise((ok,no)=>new GLTFLoader().load('modelos/cranio/cranio.glb',ok,undefined,no));SK3.ex=g.parser.json.extras||{};
+  const mat=new T.ShaderMaterial({transparent:true,depthWrite:false,depthTest:false,blending:T.AdditiveBlending,side:T.DoubleSide,uniforms:{col:{value:new T.Color(0.86,0.8,1)},k:{value:1}},
+    vertexShader:'varying vec3 vN;void main(){vN=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader:'uniform vec3 col;uniform float k;varying vec3 vN;void main(){float f=1.-abs(normalize(vN).z);float a=(pow(f,1.35)*0.75+0.06)*k;gl_FragColor=vec4(col*a,a);}'});
+  SK3.mat=mat;const root=new T.Group();root.matrixAutoUpdate=false;const cR=SK3.ex.condR||[-43,71,-26],cL=SK3.ex.condL||[40,71,-26],piv=[(cR[0]+cL[0])/2,(cR[1]+cL[1])/2,(cR[2]+cL[2])/2];
+  const jaw=new T.Group();jaw.position.set(...piv);root.add(jaw);
+  g.scene.traverse(o=>{if(!o.isMesh)return;o.geometry.computeVertexNormals();o.material=mat;o.frustumCulled=false;if(o.name==='mandibula'){o.position.set(-piv[0],-piv[1],-piv[2]);jaw.add(o)}});
+  for(const o of[...g.scene.children])if(o.name!=='mandibula'&&o.isMesh)root.add(o);
+  const sc=new T.Scene();sc.add(root);SK3.scene=sc;SK3.root=root;SK3.jaw=jaw;SK3.cv=document.createElement('canvas');
+  SK3.ren=new T.WebGLRenderer({canvas:SK3.cv,alpha:true,antialias:true,premultipliedAlpha:false});SK3.ren.setClearColor(0,0);SK3.cam=new T.OrthographicCamera(0,1,0,-1,0.1,8000);SK3.cam.position.set(0,0,4000);SK3.st=2}
+  catch(e){console.warn('crânio 3D indisponível',e);SK3.st=-1}}
+// encaixe por semelhança (Horn): pontos do modelo (mm) -> pontos do rosto (px), com escala
+function sk3Fit(P,Q,W){let sw=0;const pc=[0,0,0],qc=[0,0,0];P.forEach((p,i)=>{sw+=W[i];for(let d=0;d<3;d++){pc[d]+=W[i]*p[d];qc[d]+=W[i]*Q[i][d]}});for(let d=0;d<3;d++){pc[d]/=sw;qc[d]/=sw}
+  const S=[[0,0,0],[0,0,0],[0,0,0]];let pp=0;P.forEach((p,i)=>{const a=[p[0]-pc[0],p[1]-pc[1],p[2]-pc[2]],b=[Q[i][0]-qc[0],Q[i][1]-qc[1],Q[i][2]-qc[2]];pp+=W[i]*(a[0]*a[0]+a[1]*a[1]+a[2]*a[2]);for(let r=0;r<3;r++)for(let c=0;c<3;c++)S[r][c]+=W[i]*a[r]*b[c]});
+  const[[xx,xy,xz],[yx,yy,yz],[zx,zy,zz]]=S,N=[[xx+yy+zz,yz-zy,zx-xz,xy-yx],[yz-zy,xx-yy-zz,xy+yx,zx+xz],[zx-xz,xy+yx,-xx+yy-zz,yz+zy],[xy-yx,zx+xz,yz+zy,-xx-yy+zz]];
+  // maior autovetor por iteração de potência (deslocada para ficar positiva)
+  const sh=Math.abs(xx)+Math.abs(yy)+Math.abs(zz)+Math.abs(xy)+Math.abs(xz)+Math.abs(yx)+Math.abs(yz)+Math.abs(zx)+Math.abs(zy)+1e-9;let q=SK3.q||[1,0,0,0];
+  for(let it=0;it<60;it++){const n=[0,1,2,3].map(r=>N[r][0]*q[0]+N[r][1]*q[1]+N[r][2]*q[2]+N[r][3]*q[3]+sh*q[r]),l=Math.hypot(...n)||1;q=n.map(v=>v/l)}SK3.q=q;
+  const[w,x,y,z]=q,R=[[w*w+x*x-y*y-z*z,2*(x*y-w*z),2*(x*z+w*y)],[2*(x*y+w*z),w*w-x*x+y*y-z*z,2*(y*z-w*x)],[2*(x*z-w*y),2*(y*z+w*x),w*w-x*x-y*y+z*z]];
+  let num=0;P.forEach((p,i)=>{const a=[p[0]-pc[0],p[1]-pc[1],p[2]-pc[2]],b=[Q[i][0]-qc[0],Q[i][1]-qc[1],Q[i][2]-qc[2]];for(let r=0;r<3;r++)num+=W[i]*b[r]*(R[r][0]*a[0]+R[r][1]*a[1]+R[r][2]*a[2])});const s=num/(pp||1);
+  const t=[0,1,2].map(r=>qc[r]-s*(R[r][0]*pc[0]+R[r][1]*pc[1]+R[r][2]*pc[2]));return{R,s,t}}
+// matriz do modelo a partir do rosto detectado (coordenadas da tela; Y para cima no mundo 3D)
+function sk3FromFace(lm,map){const o=map({x:0,y:.5}),o1=map({x:1,y:.5}),pxN=o1[0]-o[0],mir=pxN<0,ax=Math.abs(pxN);
+  const Wp=i=>{const p=map(lm[i]);return[(mir?-1:1)*p[0],-p[1],-lm[i].z*ax]},mean=ids=>{const A=ids.map(Wp);return[0,1,2].map(d=>A.reduce((s,a)=>s+a[d],0)/A.length)};
+  // olho direito do paciente = lista EL (33…), que fica do lado -x do modelo
+  const Q=[Wp(168),mean(SKF.EL),mean(SKF.ER),Wp(2),Wp(13),Wp(234),Wp(454)],P=[SK3A.nasion,SK3A.eyeR,SK3A.eyeL,SK3A.sub,SK3A.lip,SK3A.cheekR,SK3A.cheekL],Wt=[2,2,2,1,0.5,0.8,0.8];
+  const f=sk3Fit(P,Q,Wt);const gap=Math.hypot(...[0,1,2].map(d=>Wp(13)[d]-Wp(14)[d]))/f.s;return{...f,mir,jaw:clamp((gap-1.5)/80,0,0.55)}}
+function sk3Demo(W,Hh,G){const s=(Math.min(W,Hh)*0.14)/64,yaw=G.yaw,pit=G.pit,cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pit),sp=Math.sin(pit);
+  // base: x->X, z->Y, -y->Z; depois gira (guinada em Y, arfagem em X)
+  const B=[[1,0,0],[0,0,1],[0,-1,0]],Ry=[[cy,0,sy],[0,1,0],[-sy,0,cy]],Rx=[[1,0,0],[0,cp,sp],[0,-sp,cp]],mul=(A,B)=>A.map(r=>[0,1,2].map(c=>r[0]*B[0][c]+r[1]*B[1][c]+r[2]*B[2][c]));
+  const R=mul(Rx,mul(Ry,B)),c=[W/2,-(Hh*0.42-0.05*Math.min(W,Hh)*0.14),0];return{R,s,t:c,mir:false,jaw:G.jaw*0.9}}
+function sk3Render(c,F,W,Hh,alpha){if(SK3.st!==2)return false;const T=SK3.T,{R,s,t,mir,jaw}=F,mx=mir?-1:1;
+  // suaviza a matriz entre quadros
+  const m=[mx*s*R[0][0],mx*s*R[0][1],mx*s*R[0][2],mx*t[0], s*R[1][0],s*R[1][1],s*R[1][2],t[1], s*R[2][0],s*R[2][1],s*R[2][2],t[2]];
+  if(SK3.M&&SK3.M.length===m.length){const d=Math.hypot(m[3]-SK3.M[3],m[7]-SK3.M[7]),a=clamp(d/(s*25),0.35,1);for(let i=0;i<12;i++)SK3.M[i]+=(m[i]-SK3.M[i])*a}else SK3.M=m.slice();SK3.jv=(SK3.jv||0)+(jaw-(SK3.jv||0))*0.5;
+  const M=SK3.M;SK3.root.matrix.set(M[0],M[1],M[2],M[3],M[4],M[5],M[6],M[7],M[8],M[9],M[10],M[11],0,0,0,1);SK3.root.matrixWorldNeedsUpdate=true;SK3.jaw.rotation.x=SK3.jv;
+  const sc=Math.min(1.5,devicePixelRatio||1),cw=Math.round(W*sc),ch=Math.round(Hh*sc);if(SK3.cv.width!==cw||SK3.cv.height!==ch)SK3.ren.setSize(cw,ch,false);
+  const cam=SK3.cam;cam.left=0;cam.right=W;cam.top=0;cam.bottom=-Hh;cam.updateProjectionMatrix();SK3.mat.uniforms.k.value=+($('fxSkGlow')?.value||1);
+  SK3.ren.render(SK3.scene,cam);c.save();c.globalAlpha=alpha;c.globalCompositeOperation='lighter';c.drawImage(SK3.cv,0,0,W,Hh);c.restore();return true}
 /* ---------- raio-X realista: filme escuro, tecido mole difuso, ossos com cortical, espaços articulares e granulação ---------- */
 const GRAIN=(()=>{const g=document.createElement('canvas');g.width=g.height=128;const x=g.getContext('2d'),im=x.createImageData(128,128);for(let i=0;i<im.data.length;i+=4){const v=Math.random()*255;im.data[i]=im.data[i+1]=im.data[i+2]=v;im.data[i+3]=26}x.putImageData(im,0,0);return g})();
 const shrink=(a,b,k)=>[L2D(a,b,k),L2D(b,a,k)];

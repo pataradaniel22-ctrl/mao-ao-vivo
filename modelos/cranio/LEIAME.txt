@@ -1,0 +1,10 @@
+cranio.glb — crânio e mandíbula (com todos os dentes) para o efeito Raio-X do rosto.
+
+Origem: BodyParts3D, (c) The Database Center for Life Science, licensed under CC Attribution 4.0 International
+https://dbarchive.biosciencedbc.jp/en/bodyparts3d/
+Ossos usados: frontal, parietais, temporais, occipital, esfenoide, etmoide, lacrimais, nasais, maxilas, palatinos,
+zigomáticos, vômer, conchas nasais inferiores, mandíbula e os 28 dentes permanentes.
+
+Modificações: malhas simplificadas (agrupamento de vértices) e juntadas em duas peças, "cranio" e "mandibula",
+com a origem no násio (mm; x = esquerda do paciente +, y = frente -, z = cima). Os pontos de referência
+usados para o encaixe no rosto estão em "extras" do arquivo.
