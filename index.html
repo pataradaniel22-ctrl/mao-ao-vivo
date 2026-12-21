@@ -747,7 +747,7 @@ body.mob .hp .row{flex-wrap:wrap}
 <script>
 // modo celular/tablet: abre direto no app da mão (?mao força; ?pc desliga)
 var MOB=(()=>{const q=new URLSearchParams(location.search);if(q.has('pc'))return false;if(q.has('mao')||q.has('saida'))return true;const touchOnly=matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches,ipad=/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1;return touchOnly||ipad||matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<=1024})();
-var APPV='21/12 12:30';
+var APPV='21/12 13:10';
 var SAIDA=new URLSearchParams(location.search).has('saida');
 var MOBS={facing:'user',wake:null,fill:true};
 // no celular só 2 detectores (1 e 2 mãos) são criados; este invólucro garante tempos sempre crescentes quando o mesmo detector é usado duas vezes no quadro
@@ -3098,8 +3098,8 @@ const SKF={OVAL:[10,338,297,332,284,251,389,356,454,323,361,288,397,365,379,378,
   LI:[78,95,88,178,87,14,317,402,318,324,308],LO:[61,146,91,181,84,17,314,405,321,375,291],NOSE:[168,6,4,1,2,98,327]};
 const FLMODEL='https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
 const SK={fl:null,loading:false,t:0,lm:null,lmT:0,rect:null,hist:[],frame:0,mouse:null,idle:false,G:null};
-async function skReady(){if(SK.fl||SK.loading||!H.vis)return;SK.loading=true;try{SK.fl=await H.vis.mod.FaceLandmarker.createFromOptions(H.vis.fs,{baseOptions:{modelAssetPath:FLMODEL,delegate:H.vis.dv},runningMode:'VIDEO',numFaces:1,minFaceDetectionConfidence:0.5,minTrackingConfidence:0.5})}catch(e){console.warn('rosto indisponível',e);$('fxState').textContent='Não consegui carregar o detector de rosto (sem internet?).'}SK.loading=false}
-function skDetect(){const v=$('hV');if(!SK.fl||v.readyState<2)return;const t=Math.max(Math.round(performance.now()),SK.t+1);SK.t=t;try{const r=SK.fl.detectForVideo(v,t);if(r.faceLandmarks&&r.faceLandmarks[0]){SK.lm=r.faceLandmarks[0];SK.lmT=t}}catch(e){}}
+async function skReady(){if(SK.fl||SK.loading||!H.vis)return;SK.loading=true;try{SK.fl=await H.vis.mod.FaceLandmarker.createFromOptions(H.vis.fs,{baseOptions:{modelAssetPath:FLMODEL,delegate:H.vis.dv},runningMode:'VIDEO',numFaces:1,outputFacialTransformationMatrixes:true,minFaceDetectionConfidence:0.5,minTrackingConfidence:0.5})}catch(e){console.warn('rosto indisponível',e);$('fxState').textContent='Não consegui carregar o detector de rosto (sem internet?).'}SK.loading=false}
+function skDetect(){const v=$('hV');if(!SK.fl||v.readyState<2)return;const t=Math.max(Math.round(performance.now()),SK.t+1);SK.t=t;try{const r=SK.fl.detectForVideo(v,t);if(r.faceLandmarks&&r.faceLandmarks[0]){SK.lm=r.faceLandmarks[0];SK.lmT=t;const fm=r.facialTransformationMatrixes&&r.facialTransformationMatrixes[0];SK.fm=fm?Array.from(fm.data||fm):null}}catch(e){}}
 // pontos do rosto na tela, filtrados (suaviza sem atrasar os movimentos grandes)
 function skGeom(lm,map){const P={},all=new Set([...SKF.OVAL,...SKF.EL,...SKF.ER,...SKF.BL,...SKF.BR,...SKF.UO,...SKF.UI,...SKF.LI,...SKF.LO,...SKF.NOSE]);
   const prev=SK.G&&SK.G._P;for(const i of all){const q=map(lm[i]);if(prev&&prev[i]){const d=Math.hypot(q[0]-prev[i][0],q[1]-prev[i][1]),a=clamp(d/6,0.35,1);q[0]=prev[i][0]+(q[0]-prev[i][0])*a;q[1]=prev[i][1]+(q[1]-prev[i][1])*a}P[i]=q}
@@ -3221,6 +3221,8 @@ window.__ohsSK={SK,SKF,skDemo};
 /* ---------- crânio 3D real (BodyParts3D, CC BY 4.0): ajustado aos pontos do rosto, mandíbula abre com a boca ---------- */
 const SK3={st:0,T:null,ren:null,cv:null,scene:null,cam:null,root:null,jaw:null,ex:null,M:null};
 const SK3A={nasion:[0,0,0],eyeR:[-32,8,-14],eyeL:[32,8,-14],sub:[0,-12,-31],lip:[0,-10,-76],cheekR:[-62,44,-31],cheekL:[60,44,-31]};
+// pontos da PELE correspondentes, no sistema do crânio (mm): a pele fica na frente do osso
+const SK3S={nasion:[0,-7,-1],eyeR:[-31,-3,-15],eyeL:[31,-3,-15],sub:[0,-28,-33],lip:[0,-15,-74]};
 async function sk3Load(){if(SK3.st)return;SK3.st=1;try{const T=SK3.T=await import('three');const{GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');
   const g=await new Promise((ok,no)=>new GLTFLoader().load('modelos/cranio/cranio.glb',ok,undefined,no));SK3.ex=g.parser.json.extras||{};
   const mat=new T.ShaderMaterial({transparent:true,depthWrite:false,depthTest:false,blending:T.AdditiveBlending,side:T.DoubleSide,uniforms:{col:{value:new T.Color(0.86,0.8,1)},k:{value:1}},
@@ -3244,7 +3246,19 @@ function sk3Fit(P,Q,W){let sw=0;const pc=[0,0,0],qc=[0,0,0];P.forEach((p,i)=>{sw
   let num=0;P.forEach((p,i)=>{const a=[p[0]-pc[0],p[1]-pc[1],p[2]-pc[2]],b=[Q[i][0]-qc[0],Q[i][1]-qc[1],Q[i][2]-qc[2]];for(let r=0;r<3;r++)num+=W[i]*b[r]*(R[r][0]*a[0]+R[r][1]*a[1]+R[r][2]*a[2])});const s=num/(pp||1);
   const t=[0,1,2].map(r=>qc[r]-s*(R[r][0]*pc[0]+R[r][1]*pc[1]+R[r][2]*pc[2]));return{R,s,t}}
 // matriz do modelo a partir do rosto detectado (coordenadas da tela; Y para cima no mundo 3D)
-function sk3FromFace(lm,map){const o=map({x:0,y:.5}),o1=map({x:1,y:.5}),pxN=o1[0]-o[0],mir=pxN<0,ax=Math.abs(pxN);
+function sk3FromFace(lm,map){if(SK.fm&&SK.fm.length===16)return sk3FromPose(lm,map,SK.fm);return sk3FromFace3(lm,map)}
+// rotação da cabeça pela matriz do próprio MediaPipe (robusta de perfil); escala e posição pelos pontos 2D dos olhos, nariz e lábio
+function sk3FromPose(lm,map,m){const o=map({x:0,y:.5}),o1=map({x:1,y:.5}),mir=(o1[0]-o[0])<0;const Rm=[[m[0],m[4],m[8]],[m[1],m[5],m[9]],[m[2],m[6],m[10]]];
+  const sc=Math.cbrt(Math.abs(Rm[0][0]*(Rm[1][1]*Rm[2][2]-Rm[1][2]*Rm[2][1])-Rm[0][1]*(Rm[1][0]*Rm[2][2]-Rm[1][2]*Rm[2][0])+Rm[0][2]*(Rm[1][0]*Rm[2][1]-Rm[1][1]*Rm[2][0])))||1;
+  const B=[[1,0,0],[0,0,1],[0,-1,0]],R=Rm.map(r=>[0,1,2].map(c=>(r[0]*B[0][c]+r[1]*B[1][c]+r[2]*B[2][c])/sc));
+  const W2=i=>{const p=map(lm[i]);return[(mir?-1:1)*p[0],-p[1]]},mean=ids=>{const A=ids.map(W2);return[A.reduce((s,a)=>s+a[0],0)/A.length,A.reduce((s,a)=>s+a[1],0)/A.length]};
+  const Q=[W2(168),mean(SKF.EL),mean(SKF.ER),W2(2),W2(13)],P=[SK3S.nasion,SK3S.eyeR,SK3S.eyeL,SK3S.sub,SK3S.lip],Wt=[2,2,2,1,0.6];
+  const A=P.map(p=>[R[0][0]*p[0]+R[0][1]*p[1]+R[0][2]*p[2],R[1][0]*p[0]+R[1][1]*p[1]+R[1][2]*p[2]]);let sw=0,ax=0,ay=0,qx=0,qy=0;
+  A.forEach((a,i)=>{sw+=Wt[i];ax+=Wt[i]*a[0];ay+=Wt[i]*a[1];qx+=Wt[i]*Q[i][0];qy+=Wt[i]*Q[i][1]});ax/=sw;ay/=sw;qx/=sw;qy/=sw;let nu=0,de=0;
+  A.forEach((a,i)=>{const da=a[0]-ax,db=a[1]-ay;nu+=Wt[i]*(da*(Q[i][0]-qx)+db*(Q[i][1]-qy));de+=Wt[i]*(da*da+db*db)});const s=nu/(de||1);
+  const ax3=Math.abs(o1[0]-o[0]),P3=i=>{const p=map(lm[i]);return[p[0],p[1],-lm[i].z*ax3]},a3=P3(13),b3=P3(14),gap=Math.hypot(a3[0]-b3[0],a3[1]-b3[1],a3[2]-b3[2])/(s||1);
+  return{R,s,t:[qx-s*ax,qy-s*ay,0],mir,jaw:clamp((gap-1.5)/80,0,0.55)}}
+function sk3FromFace3(lm,map){const o=map({x:0,y:.5}),o1=map({x:1,y:.5}),pxN=o1[0]-o[0],mir=pxN<0,ax=Math.abs(pxN);
   const Wp=i=>{const p=map(lm[i]);return[(mir?-1:1)*p[0],-p[1],-lm[i].z*ax]},mean=ids=>{const A=ids.map(Wp);return[0,1,2].map(d=>A.reduce((s,a)=>s+a[d],0)/A.length)};
   // olho direito do paciente = lista EL (33…), que fica do lado -x do modelo
   const Q=[Wp(168),mean(SKF.EL),mean(SKF.ER),Wp(2),Wp(13),Wp(234),Wp(454)],P=[SK3A.nasion,SK3A.eyeR,SK3A.eyeL,SK3A.sub,SK3A.lip,SK3A.cheekR,SK3A.cheekL],Wt=[2,2,2,1,0.5,0.8,0.8];
