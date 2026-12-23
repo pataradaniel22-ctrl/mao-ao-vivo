@@ -500,16 +500,20 @@ body.app-hand #appTitle{font-size:clamp(48px,6.5vw,96px)}
     <div class="row" style="align-items:center;gap:12px"><button class="pri" id="pcmGo" type="button">Controlar o mouse do PC</button><span class="msg" id="pcmSt" style="margin:0">desligado</span></div>
     <div class="grid2" style="margin-top:10px">
       <label>Mão<select id="pcmHand"><option value="qualquer">a que aparecer</option><option value="direita">direita</option><option value="esquerda">esquerda</option></select></label>
-      <label>Tela<select id="pcmScreen"><option value="principal">monitor principal</option><option value="todas">todos os monitores</option></select></label>
-      <label>Área de alcance (menor = menos movimento da mão)<input type="range" id="pcmArea" min="0.3" max="0.9" step="0.02" value="0.56"></label>
-      <label>Firmeza (mais = menos tremido, mais lento)<input type="range" id="pcmSm" min="0" max="1" step="0.05" value="0.55"></label>
+      <label>Tela<select id="pcmScreen"><option value="">monitor principal</option></select></label>
+      <label>Modo<select id="pcmMode"><option value="rel">touchpad (mais preciso: devagar = fino, rápido = longe)</option><option value="abs">posição direta (a área verde vira a tela)</option></select></label>
+      <label>Velocidade do cursor (modo touchpad)<input type="range" id="pcmSens" min="0.3" max="3" step="0.05" value="1"></label>
+      <label>Área de alcance (modo posição direta)<input type="range" id="pcmArea" min="0.3" max="0.9" step="0.02" value="0.56"></label>
+      <label>Firmeza (mais = menos tremido)<input type="range" id="pcmSm" min="0" max="1" step="0.05" value="0.6"></label>
+      <label>Sensibilidade dos cliques (mais = clica com o dedo mais longe)<input type="range" id="pcmClk" min="0.7" max="1.5" step="0.05" value="1"></label>
     </div>
     <label class="chk"><input type="checkbox" id="pcmScroll" checked> rolar com indicador + médio esticados (suba ou desça a mão)</label>
     <table style="margin-top:10px;max-width:640px"><tr><th>Gesto</th><th>Faz</th></tr>
       <tr><td>☝ indicador apontando</td><td>move o cursor</td></tr>
-      <tr><td>🤏 polegar encosta no indicador e solta</td><td>clique (o cursor congela ao aproximar, para não errar o alvo); duas vezes rápido = clique duplo</td></tr>
-      <tr><td>🤏 segurar a pinça e mover</td><td>arrastar</td></tr>
-      <tr><td>🤏 segurar a pinça parada por 0,7 s</td><td>botão direito</td></tr>
+      <tr><td>👍 faça um L com polegar e indicador; encoste o polegar na lateral do indicador</td><td>clique (o cursor congela ao aproximar); duas vezes rápido = clique duplo</td></tr>
+      <tr><td>polegar encosta na ponta do dedo do meio</td><td>botão direito</td></tr>
+      <tr><td>🤏 pinça (polegar na ponta do indicador) e mover</td><td>arrastar</td></tr>
+      <tr><td>🖐 mão aberta parada 0,6 s</td><td>vai para o outro monitor</td></tr>
       <tr><td>✌ indicador + médio esticados</td><td>rolar a página</td></tr>
       <tr><td>✊ punho fechado por 1 s</td><td>pausa / continua</td></tr>
       <tr><td>🖱 mexer no mouse de verdade</td><td>o dedo para por 1,5 s (o mouse de verdade sempre ganha)</td></tr></table>
@@ -878,7 +882,7 @@ body.app-hand #appTitle{font-size:clamp(48px,6.5vw,96px)}
 <script>
 // modo celular/tablet: abre direto no app da mão (?mao força; ?pc desliga)
 var MOB=(()=>{const q=new URLSearchParams(location.search);if(q.has('pc'))return false;if(q.has('mao')||q.has('saida'))return true;const touchOnly=matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches,ipad=/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1;return touchOnly||ipad||matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<=1024})();
-var APPV='23/12 18:30';
+var APPV='23/12 19:30';
 var SAIDA=new URLSearchParams(location.search).has('saida'),PCMQ=new URLSearchParams(location.search).has('mouse');
 var MOBS={facing:'user',wake:null,fill:true};
 // no celular só 2 detectores (1 e 2 mãos) são criados; este invólucro garante tempos sempre crescentes quando o mesmo detector é usado duas vezes no quadro
@@ -3223,50 +3227,75 @@ function zoomHud(c){if(!ZM.show)return;const{a,b}=ZM.show;c.save();c.strokeStyle
 $('zmIn').addEventListener('click',()=>{ZM.z=ZM.tz=clamp(ZM.z*1.25,1,5);zoomApply()});$('zmOut').addEventListener('click',()=>{ZM.z=ZM.tz=clamp(ZM.z/1.25,1,5);if(ZM.z===1){ZM.x=ZM.y=0}zoomApply()});$('zmReset').addEventListener('click',()=>{ZM.z=ZM.tz=1;ZM.x=ZM.y=0;zoomApply()});
 
 /* ---------- mouse do PC pela ponta do dedo ----------
-   indicador move o cursor · pinça polegar+indicador = clique (mover segurando = arrastar; segurar parada = botão direito)
+   indicador move o cursor · polegar na lateral do indicador = clique · polegar no dedo do meio = botão direito · pinça e mover = arrastar · mão aberta = outro monitor
    indicador+médio esticados = rolar · punho fechado 1 s = pausa/continua. O servidor do PC move o mouse do Windows. */
 const PCM={on:false,ok:null,fx:null,fy:null,down:false,lock:null,downT:0,rdown:false,scroll:null,fist:0,paused:false,busy:false,q:[],last:null,nm:null,st:'',wk:null,cur:null};
 function oneEuro(mc,beta){let xp=null,dxp=0,tp=0;const a=(c,dt)=>{const r=2*Math.PI*c*dt;return r/(r+1)};
   return(x,t)=>{if(xp===null){xp=x;tp=t;return x}const dt=Math.max(1e-3,(t-tp)/1000);tp=t;const dx=(x-xp)/dt;dxp+=a(1,dt)*(dx-dxp);const c=mc+beta*Math.abs(dxp);xp+=a(c,dt)*(x-xp);return xp}}
-function pcmSend(b,must){if(PCM.busy&&!must){PCM.pend=b;return}if(PCM.busy){PCM.q.push(b);return}PCM.busy=true;b.tela=$('pcmScreen').value;
-  fetch('/api/mouse',{method:'POST',headers:{'Content-Type':'application/json','X-Mov':'1'},body:JSON.stringify(b),keepalive:false}).then(r=>r.json()).then(j=>{PCM.manual=!!j.manual;if(j.ok===false){PCM.err=j.erro||'erro';pcmSet(false)}}).catch(()=>{PCM.err='servidor do PC não respondeu'}).finally(()=>{PCM.busy=false;const n=PCM.q.shift()||PCM.pend;if(n===PCM.pend)PCM.pend=null;if(n)pcmSend(n,true)})}
+function pcmSend(b,must){if(PCM.busy&&!must){PCM.pend=b;return}if(PCM.busy){PCM.q.push(b);return}PCM.busy=true;b.mon=$('pcmScreen').value;
+  fetch('/api/mouse',{method:'POST',headers:{'Content-Type':'application/json','X-Mov':'1'},body:JSON.stringify(b),keepalive:false}).then(r=>r.json()).then(j=>{PCM.manual=!!j.manual;if(j.manual&&typeof j.x==='number'){PCM.cur=[clamp(j.x,0,1),clamp(j.y,0,1)];PCM.prev=null}if(j.ok===false){PCM.err=j.erro||'erro';pcmSet(false)}}).catch(()=>{PCM.err='servidor do PC não respondeu'}).finally(()=>{PCM.busy=false;const n=PCM.q.shift()||PCM.pend;if(n===PCM.pend)PCM.pend=null;if(n)pcmSend(n,true)})}
 async function pcmSet(on){if(on){PCM.err='';if(location.protocol!=='http:'){PCM.err='só funciona no PC, abrindo pelo ABRIR_APP.cmd';on=false}
-    else{try{const j=await (await fetch('/api/mouse',{cache:'no-store'})).json();if(!j.windows){PCM.err='só funciona no Windows';on=false}}catch(e){PCM.err='servidor antigo: feche a janela preta e abra o ABRIR_APP.cmd de novo';on=false}}
+    else{try{const j=await (await fetch('/api/mouse',{cache:'no-store'})).json();if(!j.windows){PCM.err='só funciona no Windows';on=false}else pcmMonitors(j)}catch(e){PCM.err='servidor antigo: feche a janela preta e abra o ABRIR_APP.cmd de novo';on=false}}
     if(on&&!H.on)$('hOn').click()}
   if(!on&&PCM.on){pcmSend({act:'release'},true);PCM.down=false;PCM.rdown=false}
   PCM.on=on;PCM.fx=PCM.fy=null;PCM.paused=false;$('pcmGo').textContent=on?'Parar o mouse pelo dedo':'Controlar o mouse do PC';$('pcmGo').classList.toggle('on',on);pcmStatus();
   if(on&&!PCM.wk){try{PCM.wk=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),33)'],{type:'text/javascript'})));PCM.wk.onmessage=()=>{if(PCM.on&&document.hidden&&H.on)hLoop()}}catch(e){}}}
 function pcmStatus(){const el=$('pcmSt');if(!el)return;el.textContent=PCM.err?'⚠ '+PCM.err:!PCM.on?'desligado':PCM.paused?'⏸ pausado (punho fechado 1 s para continuar)':PCM.manual?'✋ você mexeu no mouse: o dedo espera 1,5 s':PCM.st||'mostre a mão'}
-function pcmStep(out,t){if(!PCM.on)return;const want=$('pcmHand').value;let o=out.find(q=>!q.coast&&(want==='qualquer'?q.nm===PCM.nm:q.nm===want))||out.find(q=>!q.coast&&(want==='qualquer'||q.nm===want));
-  if(!o){if(PCM.down){pcmSend({act:'up'},true);PCM.down=false}PCM.pin=null;PCM.lock=null;PCM.st='mostre a mão';pcmStatus();return}PCM.nm=o.nm;
-  const v=$('hV'),asp=(v.videoWidth||16)/(v.videoHeight||9),L=o.img,P=i=>[(1-L[i].x)*asp,L[i].y],d=(a,b)=>{const A=P(a),B=P(b);return Math.hypot(A[0]-B[0],A[1]-B[1])},hs=d(0,9)||0.05;
-  const ext=(tip,pip)=>d(tip,0)>d(pip,0)*1.12,iE=ext(8,6),mE=ext(12,10),rE=ext(16,14),pE=ext(20,18);
-  // punho fechado por 1 s: pausa/continua
-  if(!iE&&!mE&&!rE&&!pE&&d(4,8)/hs>0.35){if(!PCM.fist)PCM.fist=t;else if(t-PCM.fist>1000&&PCM.fist>0){PCM.paused=!PCM.paused;PCM.fist=-1;try{beepG(PCM.paused?330:660,0.12)}catch(e){}if(PCM.paused&&PCM.down){pcmSend({act:'up'},true);PCM.down=false}PCM.pin=null;PCM.lock=null;}}else PCM.fist=0;
-  if(PCM.paused){PCM.st='';pcmStatus();return}
-  // área de alcance: um retângulo no meio da imagem vira a tela inteira
-  const A=+$('pcmArea').value,sm=+$('pcmSm').value,raw=[1-L[8].x,L[8].y],u=clamp((raw[0]-(0.5-A/2))/A,0,1),w=clamp((raw[1]-(0.45-A/2*0.9))/(A*0.9),0,1);
-  if(!PCM.fx){PCM.fx=oneEuro(0.4+2.6*(1-sm),0.004+0.05*(1-sm));PCM.fy=oneEuro(0.4+2.6*(1-sm),0.004+0.05*(1-sm))}let x=PCM.fx(u,t),y=PCM.fy(w,t);
-  const pin=d(4,8)/hs,pinM=d(4,12)/hs;
-  // rolar: indicador e médio esticados, anelar e mínimo dobrados
-  if($('pcmScroll').checked&&iE&&mE&&!rE&&!pE&&pin>0.5&&!PCM.down&&!PCM.pin){if(!PCM.scroll)PCM.scroll={y:raw[1],x:PCM.cur?PCM.cur[0]:x,yc:PCM.cur?PCM.cur[1]:y};const dy=(PCM.scroll.y-raw[1]);if(Math.abs(dy)>0.012){pcmSend({act:'scroll',d:Math.round(dy*2400)},true);PCM.scroll.y=raw[1]}
-    PCM.st='🖐 rolando';pcmStatus();PCM.cur=[PCM.scroll.x,PCM.scroll.yc];return}else PCM.scroll=null;
-  // pinça: ao aproximar o polegar o cursor congela, para o clique cair onde você apontou.
-  // soltar rápido = clique · mover segurando = arrastar · segurar parada 0,7 s = botão direito
-  if(!PCM.pin&&pin<0.55){if(!PCM.lock)PCM.lock=PCM.cur||[x,y]}else if(!PCM.pin&&pin>=0.55)PCM.lock=null;
-  if(!PCM.pin&&pin<0.3&&PCM.lock){PCM.pin={t,mode:'?'};}
-  if(PCM.pin){const P0=PCM.lock,mv=Math.hypot(x-P0[0],y-P0[1]);
-    if(pin>0.45){if(PCM.pin.mode==='?'){pcmSend({act:'down',x:P0[0],y:P0[1]},true);pcmSend({act:'up'},true);PCM.st='🤏 clique'}else if(PCM.pin.mode==='drag'){pcmSend({act:'up'},true);PCM.down=false;PCM.st='☝ apontando'}
-      PCM.pin=null;PCM.lock=null;PCM.cur=P0;pcmStatus();return}
-    if(PCM.pin.mode==='?'&&mv>0.025){PCM.pin.mode='drag';PCM.down=true;pcmSend({act:'down',x:P0[0],y:P0[1]},true)}
-    else if(PCM.pin.mode==='?'&&t-PCM.pin.t>700){PCM.pin.mode='right';pcmSend({act:'rdown',x:P0[0],y:P0[1]},true);pcmSend({act:'rup'},true);try{beepG(520,0.06)}catch(e){}PCM.st='🤏 botão direito'}
-    if(PCM.pin.mode!=='drag'){PCM.cur=P0;pcmStatus();return}PCM.st='🤏 arrastando'}
-  else if(PCM.lock){PCM.cur=PCM.lock;PCM.st='🤏 …';pcmStatus();return}
-  else PCM.st='☝ apontando';
-  if(!PCM.cur||Math.hypot(x-PCM.cur[0],y-PCM.cur[1])>0.0008){PCM.cur=[x,y];pcmSend({act:'move',x,y})}pcmStatus()}
 $('pcmGo').addEventListener('click',()=>pcmSet(!PCM.on));
+(()=>{let c={};try{c=JSON.parse(localStorage.getItem('movPcm')||'{}')}catch(e){}const ids=['pcmHand','pcmMode','pcmSens','pcmArea','pcmSm','pcmClk','pcmScroll'];
+  for(const id of ids){const el=$(id);if(!el)continue;if(c[id]!==undefined){if(el.type==='checkbox')el.checked=c[id];else el.value=c[id]}el.addEventListener('change',()=>{c[id]=el.type==='checkbox'?el.checked:el.value;try{localStorage.setItem('movPcm',JSON.stringify(c))}catch(e){}if(id==='pcmSm')PCM.fx=PCM.fy=null})}})();
+function pcmMonitors(j){const sel=$('pcmScreen'),ms=j.monitores||[],keep=sel.value;PCM.nmon=ms.length;sel.innerHTML=ms.map((m,i)=>`<option value="${i}">monitor ${i+1}${i===j.principal?' (principal)':''} · ${m[2]}×${m[3]}</option>`).join('')+(ms.length>1?'<option value="all">os dois juntos (o cursor passa de um para o outro)</option>':'');
+  sel.value=[...sel.options].some(o=>o.value===keep)?keep:String(j.principal||0)}
+function pcmGoMon(i){const sel=$('pcmScreen');if(!PCM.nmon||PCM.nmon<2)return;sel.value=String(i%PCM.nmon);PCM.cur=[0.5,0.5];PCM.prev=null;PCM.fx=PCM.fy=null;pcmSend({act:'move',x:0.5,y:0.5},true);try{beepG(700,0.08)}catch(e){}}
+function pcmStep(out,t){if(!PCM.on)return;const want=$('pcmHand').value;let o=out.find(q=>!q.coast&&(want==='qualquer'?q.nm===PCM.nm:q.nm===want))||out.find(q=>!q.coast&&(want==='qualquer'||q.nm===want));
+  if(!o){if(PCM.down){pcmSend({act:'up'},true);PCM.down=false}if(PCM.tap){pcmSend({act:'up'},true);PCM.tap=false}PCM.pin=null;PCM.lock=null;PCM.prev=null;PCM.st='mostre a mão';pcmStatus();return}PCM.nm=o.nm;
+  const v=$('hV'),asp=(v.videoWidth||16)/(v.videoHeight||9),L=o.img,P=i=>[(1-L[i].x)*asp,L[i].y],d=(a,b)=>{const A=P(a),B=P(b);return Math.hypot(A[0]-B[0],A[1]-B[1])},hs=d(0,9)||0.05,kc=+$('pcmClk').value;
+  const ext=(tip,pip)=>d(tip,0)>d(pip,0)*1.12,iE=ext(8,6),mE=ext(12,10),rE=ext(16,14),pE=ext(20,18),pin=d(4,8)/hs,thI=Math.min(d(4,5),d(4,6))/hs,thM=d(4,12)/hs;
+  PCM.dbg={thI,pin,thM};
+  // punho fechado por 1 s: pausa/continua
+  if(!iE&&!mE&&!rE&&!pE&&pin>0.35){if(!PCM.fist)PCM.fist=t;else if(t-PCM.fist>1000&&PCM.fist>0){PCM.paused=!PCM.paused;PCM.fist=-1;try{beepG(PCM.paused?330:660,0.12)}catch(e){}if(PCM.paused){if(PCM.down)pcmSend({act:'up'},true);PCM.down=false;PCM.pin=null;PCM.lock=null}}}else PCM.fist=0;
+  if(PCM.paused){PCM.st='';PCM.prev=null;pcmStatus();return}
+  // mão aberta (5 dedos) parada 0,6 s: vai para o outro monitor
+  if(iE&&mE&&rE&&pE&&thI>0.8&&pin>0.8){if(!PCM.open)PCM.open=t;else if(PCM.open>0&&t-PCM.open>600){PCM.open=-1;if(PCM.nmon>1&&$('pcmScreen').value!=='all'){pcmGoMon(+$('pcmScreen').value+1);PCM.st='🖐 outro monitor'}}PCM.prev=null;pcmStatus();return}else PCM.open=0;
+  // ponto do cursor: ponta do indicador puxada um pouco para a articulação de baixo (treme menos)
+  const raw=[(1-(L[8].x*0.75+L[7].x*0.25)),L[8].y*0.75+L[7].y*0.25],sm=+$('pcmSm').value;
+  if(!PCM.fx){PCM.fx=oneEuro(0.3+2.4*(1-sm),0.003+0.04*(1-sm));PCM.fy=oneEuro(0.3+2.4*(1-sm),0.003+0.04*(1-sm))}const fx=PCM.fx(raw[0],t),fy=PCM.fy(raw[1],t);
+  let x,y;
+  if($('pcmMode').value==='abs'){const A=+$('pcmArea').value;x=clamp((fx-(0.5-A/2))/A,0,1);y=clamp((fy-(0.45-A/2*0.9))/(A*0.9),0,1)}
+  else{// como touchpad: devagar = fino, rápido = vai longe (aceleração)
+    if(!PCM.cur)PCM.cur=[0.5,0.5];x=PCM.cur[0];y=PCM.cur[1];
+    if(PCM.prev){const dt=Math.max(8,t-PCM.prev.t)/1000,dx=(fx-PCM.prev.x)*asp,dy=fy-PCM.prev.y,m=Math.hypot(dx,dy),sp=m/hs/dt,G=+$('pcmSens').value*1.6;
+      if(m/hs>0.0035){const g=G*clamp(Math.pow(sp/1.2,0.85),0.25,4);x=clamp(x+dx/asp*g,0,1);y=clamp(y+dy*g*1.15,0,1)}}
+    PCM.prev={x:fx,y:fy,t}}
+  // rolar: indicador e médio esticados, anelar e mínimo dobrados
+  if($('pcmScroll').checked&&iE&&mE&&!rE&&!pE&&pin>0.5&&thM>0.5&&!PCM.down&&!PCM.pin&&!PCM.tap){if(!PCM.scroll)PCM.scroll={y:fy,c:PCM.cur||[x,y]};const dy=PCM.scroll.y-fy;if(Math.abs(dy)>0.012){pcmSend({act:'scroll',d:Math.round(dy*2400)},true);PCM.scroll.y=fy}
+    PCM.st='✌ rolando';PCM.cur=PCM.scroll.c;PCM.prev=null;pcmStatus();return}else PCM.scroll=null;
+  // CLIQUE = polegar encosta na lateral do indicador (faça um L e feche). O cursor congela ao aproximar.
+  if(thI>0.62)PCM.thOut=t;
+  const recent=t-(PCM.thOut||0)<900,near=(recent&&thI<0.5*kc&&iE&&pin>0.32)||(thM<0.5*kc&&mE&&pin>0.4);
+  if(PCM.tap){if(thI>0.5*kc){pcmSend({act:'up'},true);PCM.tap=false;PCM.st='☝ clique'}PCM.cur=PCM.lock||PCM.cur;PCM.prev=null;pcmStatus();return}
+  if(!PCM.pin&&thI<0.36*kc&&iE&&pin>0.32&&t-(PCM.thOut||0)<900){const q=PCM.lock||PCM.cur||[x,y];PCM.tap=true;pcmSend({act:'down',x:q[0],y:q[1]},true);PCM.cur=q;PCM.st='👍 clique';pcmStatus();return}
+  // BOTÃO DIREITO = polegar encosta na ponta do dedo do meio
+  if(PCM.rtap){if(thM>0.48*kc)PCM.rtap=false;PCM.cur=PCM.lock||PCM.cur;PCM.prev=null;pcmStatus();return}
+  if(!PCM.pin&&thM<0.3*kc&&mE&&pin>0.4){const q=PCM.lock||PCM.cur||[x,y];PCM.rtap=true;pcmSend({act:'rdown',x:q[0],y:q[1]},true);pcmSend({act:'rup'},true);PCM.cur=q;PCM.st='🖕 botão direito';pcmStatus();return}
+  // ARRASTAR = pinça (polegar na ponta do indicador) e mover; soltar sem mover = clique
+  if(!PCM.pin&&pin<0.3*kc){PCM.pin={t,mode:'?',x0:x,y0:y};PCM.lock=PCM.lock||PCM.cur||[x,y]}
+  if(PCM.pin){const P0=PCM.lock,mv=Math.hypot(x-PCM.pin.x0,y-PCM.pin.y0);
+    if(pin>0.45*kc){if(PCM.pin.mode==='?'){pcmSend({act:'down',x:P0[0],y:P0[1]},true);pcmSend({act:'up'},true);PCM.st='🤏 clique'}else{pcmSend({act:'up'},true);PCM.down=false;PCM.st='☝ apontando'}
+      PCM.pin=null;PCM.lock=null;if($('pcmMode').value==='abs')PCM.cur=P0;pcmStatus();return}
+    if(PCM.pin.mode==='?'&&(mv>0.02||t-PCM.pin.t>450)){PCM.pin.mode='drag';PCM.down=true;pcmSend({act:'down',x:P0[0],y:P0[1]},true)}
+    if(PCM.pin.mode!=='drag'){PCM.cur=P0;pcmStatus();return}PCM.st='🤏 arrastando'}
+  else if(near){if(!PCM.lock)PCM.lock=PCM.cur||[x,y];PCM.cur=PCM.lock;PCM.prev=null;PCM.st='👍 pronto para clicar';pcmStatus();return}
+  else{PCM.lock=null;PCM.st='☝ apontando'}
+  if(!PCM.cur||Math.hypot(x-PCM.cur[0],y-PCM.cur[1])>0.0006||PCM.pin){PCM.cur=[x,y];pcmSend({act:'move',x,y})}pcmStatus()}
+// medidor dos gestos (ajuda a aprender o clique) + estado
+function pcmMeter(c){const g=PCM.dbg;if(!g)return;const kc=+$('pcmClk').value,W=c.canvas.width/(devicePixelRatio||1),x=W-190,y=60;c.save();c.font='600 11px ui-monospace,Consolas,monospace';
+  const bar=(lbl,v,thr,yy)=>{c.fillStyle='rgba(0,0,0,.55)';c.fillRect(x-6,yy-12,184,22);c.fillStyle='#fff';c.fillText(lbl,x,yy+3);const bx=x+62,bw=110,f=clamp(1-v/1.2,0,1);c.strokeStyle='rgba(255,255,255,.5)';c.strokeRect(bx,yy-5,bw,10);c.fillStyle=v<thr*kc?'#5cff5c':'rgba(255,255,255,.7)';c.fillRect(bx,yy-5,bw*f,10);const tx=bx+bw*clamp(1-thr*kc/1.2,0,1);c.fillStyle='#ff4a24';c.fillRect(tx-1,yy-8,2,16)};
+  bar('clique',g.thI,0.36,y);bar('direito',g.thM,0.3,y+26);bar('arrastar',g.pin,0.3,y+52);
+  c.fillStyle=PCM.paused?'#ffc850':'#5cff5c';c.fillText(PCM.paused?'MOUSE PAUSADO':'MOUSE · '+(PCM.st||''),x-6,y-20);c.restore()}
+window.__pcm=PCM;
 // desenho no vídeo: a área de alcance e onde o cursor está
-function pcmDraw(c,map){if(!PCM.on)return;const A=+$('pcmArea').value,x0=0.5-A/2,y0=0.45-A/2*0.9;
+function pcmDraw(c,map){if(!PCM.on)return;if($('pcmMode').value!=='abs'){pcmMeter(c);return}const A=+$('pcmArea').value,x0=0.5-A/2,y0=0.45-A/2*0.9;
   const P=(u,v)=>map({x:1-u,y:v});// u,v do ponto de vista da pessoa; a imagem crua da câmera é o espelho disso
   const a=P(x0,y0),b=P(x0+A,y0+A*0.9);c.save();c.strokeStyle=PCM.paused?'rgba(255,200,80,.8)':'rgba(92,255,92,.85)';c.setLineDash([6,6]);c.lineWidth=1.5;c.strokeRect(Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.abs(b[0]-a[0]),Math.abs(b[1]-a[1]));c.setLineDash([]);
   if(PCM.cur){const q=P(x0+PCM.cur[0]*A,y0+PCM.cur[1]*A*0.9);c.fillStyle=PCM.down?'#ff4a24':'#5cff5c';c.beginPath();c.arc(q[0],q[1],PCM.down?9:6,0,7);c.fill()}
